@@ -13,7 +13,7 @@ const respond = (status: number, body: unknown): typeof fetch =>
 
 describe('the environment', () => {
   it('takes HTTPS, and plain HTTP only for a local simulator or emulator', () => {
-    expect(runUrlProblem('https://prod1.datalayer.run')).toBe('');
+    expect(runUrlProblem('https://core1.datalayer.run')).toBe('');
     expect(runUrlProblem('http://localhost:8888')).toBe('');
     expect(runUrlProblem('http://10.0.2.2:8888')).toBe('');
     expect(runUrlProblem('http://192.168.1.10')).toMatch(/must be HTTPS/);
@@ -24,8 +24,8 @@ describe('the environment', () => {
   it('offers the pasted-token sign-in to development builds only', () => {
     const of = (profile: string) =>
       environmentOf({
-        EXPO_PUBLIC_DATALAYER_RUN_URL: 'https://prod1.datalayer.run/',
-        EXPO_PUBLIC_DATALAYER_RUNTIMES_URL: 'https://r1.datalayer.run/',
+        EXPO_PUBLIC_DATALAYER_RUN_URL: 'https://core1.datalayer.run/',
+        EXPO_PUBLIC_DATALAYER_RUNTIMES_URL: 'https://run1.datalayer.run/',
         EXPO_PUBLIC_DATALAYER_MCP_URL: 'https://mcp.datalayer.run/mcp',
         EXPO_PUBLIC_BUILD_PROFILE: profile
       });
@@ -35,17 +35,17 @@ describe('the environment', () => {
     expect(of('staging').allowsTokenSignIn).toBe(false);
     expect(of('production').allowsTokenSignIn).toBe(false);
     expect(of('unknown').profile).toBe('production');
-    expect(of('development').runUrl).toBe('https://prod1.datalayer.run');
+    expect(of('development').runUrl).toBe('https://core1.datalayer.run');
     // The MCP gateway is published on its own host.
     expect(of('development').gatewayUrl).toBe('https://mcp.datalayer.run');
-    expect(() => environmentOf({ EXPO_PUBLIC_DATALAYER_RUN_URL: 'https://prod1.datalayer.run' })).toThrow(/EXPO_PUBLIC_DATALAYER_RUNTIMES_URL/);
+    expect(() => environmentOf({ EXPO_PUBLIC_DATALAYER_RUN_URL: 'https://core1.datalayer.run' })).toThrow(/EXPO_PUBLIC_DATALAYER_RUNTIMES_URL/);
     expect(() =>
-      environmentOf({ EXPO_PUBLIC_DATALAYER_RUN_URL: 'https://prod1.datalayer.run', EXPO_PUBLIC_DATALAYER_RUNTIMES_URL: 'https://r1.datalayer.run' })
+      environmentOf({ EXPO_PUBLIC_DATALAYER_RUN_URL: 'https://core1.datalayer.run', EXPO_PUBLIC_DATALAYER_RUNTIMES_URL: 'https://run1.datalayer.run' })
     ).toThrow(/EXPO_PUBLIC_DATALAYER_MCP_URL/);
     expect(() =>
       environmentOf({
-        EXPO_PUBLIC_DATALAYER_RUN_URL: 'https://prod1.datalayer.run',
-        EXPO_PUBLIC_DATALAYER_RUNTIMES_URL: 'http://r1.datalayer.run',
+        EXPO_PUBLIC_DATALAYER_RUN_URL: 'https://core1.datalayer.run',
+        EXPO_PUBLIC_DATALAYER_RUNTIMES_URL: 'http://run1.datalayer.run',
         EXPO_PUBLIC_DATALAYER_MCP_URL: 'https://mcp.datalayer.run'
       })
     ).toThrow(/EXPO_PUBLIC_DATALAYER_RUNTIMES_URL.*HTTPS|HTTPS/);

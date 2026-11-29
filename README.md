@@ -114,7 +114,7 @@ With neither an emulator nor a phone, `make dev-web` runs the app in a browser a
 - The token is kept in the tab's session storage (`src/storage/deviceStore.web.ts`) and gone when the tab closes; on a phone it is in the keychain/keystore.
 - No live updates: a browser WebSocket cannot send the `Authorization` header and the token is never put in a URL, so lists refresh by pull.
 - Controls are `@expo/ui`'s web versions, not SwiftUI or Compose; no push, no deep links, no biometrics.
-- The services must allow the `http://localhost:8081` origin (CORS); `prod1.datalayer.run` does.
+- The services must allow the `http://localhost:8081` origin (CORS); `core1.datalayer.run` does.
 
 Browser globals and React DOM stay out of the native code: the import gate refuses them everywhere except `*.web.ts` files, which Metro loads only for the web preview.
 
@@ -129,7 +129,7 @@ Rebuild the development build (`npm run prebuild`, then `dev:*` or an EAS build)
 
 ### Environments
 
-`EXPO_PUBLIC_DATALAYER_RUN_URL` names the control plane (IAM, the spaces, telemetry; production `https://prod1.datalayer.run`) and `EXPO_PUBLIC_DATALAYER_RUNTIMES_URL` the runtimes plane (ai-agents, runtimes, the scheduler, contents, inference and the ai-agents WebSocket; production `https://r1.datalayer.run`), as Core's `config/planes` places each service — neither host serves the other's routes ([`docs/contracts.md`](docs/contracts.md)); both HTTPS except for `localhost`, `127.0.0.1` and `10.0.2.2` (the Android emulator's host). `EXPO_PUBLIC_DATALAYER_MCP_URL` names the MCP gateway, which is published on its own host (production `https://mcp.datalayer.run`; a trailing `/mcp` is accepted): the protocol audit, a sign-in under way and Direct Conversations are read there. All three are required, with the same HTTPS rule; a build without any of them is refused at start. A phone reaches a local server only through an HTTPS development URL or a tunnel. `EXPO_PUBLIC_BUILD_PROFILE` is one of `development`, `development-simulator`, `e2e`, `preview`, `staging`, `production`; it decides whether the pasted-token sign-in is offered.
+`EXPO_PUBLIC_DATALAYER_RUN_URL` names the control plane (IAM, the spaces, telemetry; production `https://core1.datalayer.run`) and `EXPO_PUBLIC_DATALAYER_RUNTIMES_URL` the runtimes plane (ai-agents, runtimes, the scheduler, contents, inference and the ai-agents WebSocket; production `https://run1.datalayer.run`), as Core's `config/planes` places each service — neither host serves the other's routes ([`docs/contracts.md`](docs/contracts.md)); both HTTPS except for `localhost`, `127.0.0.1` and `10.0.2.2` (the Android emulator's host). `EXPO_PUBLIC_DATALAYER_MCP_URL` names the MCP gateway, which is published on its own host (production `https://mcp.datalayer.run`; a trailing `/mcp` is accepted): the protocol audit, a sign-in under way and Direct Conversations are read there. All three are required, with the same HTTPS rule; a build without any of them is refused at start. A phone reaches a local server only through an HTTPS development URL or a tunnel. `EXPO_PUBLIC_BUILD_PROFILE` is one of `development`, `development-simulator`, `e2e`, `preview`, `staging`, `production`; it decides whether the pasted-token sign-in is offered.
 
 Every build signs in inside the app: a handle or email and password (with the authenticator's code when the account has one), or *Continue with GitHub*, *Google* or *LinkedIn*, which open a browser tab (Custom Tabs, `ASWebAuthenticationSession`; never a WebView) straight at the provider through IAM and come back with a code the app redeems with its PKCE verifier. Development, `e2e` and `preview` builds also take a pasted Datalayer API token.
 
@@ -164,7 +164,7 @@ build it makes itself: `expo prebuild`, then Gradle or `xcodebuild`; nothing is
 built on a laptop. Maestro may run the five flows in any order on the one
 shared emulator or simulator, so every flow prepares authentication itself;
 that setup accepts an existing authenticated E2E session because the iOS
-keychain can outlive cleared app state. They act as a test account on the r1 runtimes plane and need
+keychain can outlive cleared app state. They act as a test account on the run1 runtimes plane and need
 the repository secrets `DATALAYER_MOBILE_E2E_TOKEN` (the test account's API token) and
 `DATALAYER_MOBILE_E2E_SECOND_TOKEN` (a second account's), and the secrets
 `DATALAYER_MOBILE_E2E_CHAT_APP` (an application of the test account the prompt flow talks

@@ -38,12 +38,12 @@ describe('the minimum-version kill switch', () => {
       asked.push(url);
       return { status: 200, json: async () => ({ minimum: { ios: '0.0.1', android: '0.0.1' } }) };
     }) as unknown as typeof fetch;
-    await expect(checkSupport('https://prod1.datalayer.run', 'android', '0.0.1', fetcher)).resolves.toEqual({ kind: 'supported', minimum: '0.0.1' });
-    expect(asked).toEqual([`https://prod1.datalayer.run${MINIMUM_VERSION_PATH}`]);
+    await expect(checkSupport('https://core1.datalayer.run', 'android', '0.0.1', fetcher)).resolves.toEqual({ kind: 'supported', minimum: '0.0.1' });
+    expect(asked).toEqual([`https://core1.datalayer.run${MINIMUM_VERSION_PATH}`]);
     const offline = (async () => {
       throw new Error('Network request failed');
     }) as unknown as typeof fetch;
-    await expect(checkSupport('https://prod1.datalayer.run', 'ios', '0.0.1', offline)).resolves.toEqual({ kind: 'unknown', why: 'Network request failed' });
-    await expect(checkSupport('https://prod1.datalayer.run', 'ios', '0.0.1', answer(404, {}))).resolves.toMatchObject({ kind: 'unknown' });
+    await expect(checkSupport('https://core1.datalayer.run', 'ios', '0.0.1', offline)).resolves.toEqual({ kind: 'unknown', why: 'Network request failed' });
+    await expect(checkSupport('https://core1.datalayer.run', 'ios', '0.0.1', answer(404, {}))).resolves.toMatchObject({ kind: 'unknown' });
   });
 });

@@ -66,7 +66,7 @@ describe('foreground reconciliation', () => {
     await mounted();
     const [socket] = FakeSocket.opened;
     // ai-agents is on the runtimes plane.
-    expect(socket!.url).toBe('wss://r1.datalayer.run/api/ai-agents/v1/ws');
+    expect(socket!.url).toBe('wss://run1.datalayer.run/api/ai-agents/v1/ws');
     expect(socket!.options.headers).toEqual({ Authorization: 'Bearer the-token' });
   });
 

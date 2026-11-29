@@ -56,7 +56,7 @@ clean: ## remove bundles, Metro cache and the generated native folders
 # Without it the build profile is `production`, which offers no interim sign-in; an existing .env is never overwritten.
 .env:
 	cp .env.example .env
-	@echo "Created .env from .env.example (development profile, prod1.datalayer.run). Edit it to point elsewhere."
+	@echo "Created .env from .env.example (development profile, core1.datalayer.run). Edit it to point elsewhere."
 
 dev-simulator: .env ## develop without a phone: Android Emulator on Linux, iOS Simulator on macOS
 	@case "$$(uname -s)" in \

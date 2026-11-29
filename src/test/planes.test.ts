@@ -8,7 +8,7 @@ import { dirname, join } from 'path';
 import { createClient } from '../api/client';
 import { RUNTIMES_PLANE_PREFIXES, serviceUrlOf } from '../config/environment';
 
-const env = { runUrl: 'https://prod1.datalayer.run', runtimesUrl: 'https://r1.datalayer.run' };
+const env = { runUrl: 'https://core1.datalayer.run', runtimesUrl: 'https://run1.datalayer.run' };
 
 describe('the two planes (16 October 2026)', () => {
   it('sends each route to the plane that serves it', () => {
@@ -46,6 +46,6 @@ describe('the two planes (16 October 2026)', () => {
     const client = createClient({ baseUrl: path => serviceUrlOf(env, path), getAccessToken: () => 't', fetch: fetcher });
     await client('/api/iam/v1/me');
     await client('/api/ai-agents/v1/apps/deployments');
-    expect(asked).toEqual(['https://prod1.datalayer.run/api/iam/v1/me', 'https://r1.datalayer.run/api/ai-agents/v1/apps/deployments']);
+    expect(asked).toEqual(['https://core1.datalayer.run/api/iam/v1/me', 'https://run1.datalayer.run/api/ai-agents/v1/apps/deployments']);
   });
 });

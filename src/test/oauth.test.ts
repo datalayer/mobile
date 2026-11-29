@@ -25,7 +25,7 @@ import {
 import { providerButtonsFor, signInOutcomeOf } from '../auth/signInWords';
 import { credentialFromKept } from '../auth/tokenStore';
 
-const ISSUER = 'https://prod1.datalayer.run/api/iam/v1/oauth';
+const ISSUER = 'https://core1.datalayer.run/api/iam/v1/oauth';
 
 const CONFIG: OAuthConfig = {
   issuer: ISSUER,
@@ -62,8 +62,8 @@ describe('the OAuth contract with IAM', () => {
         revocation_endpoint: `${ISSUER}/revoke`
       }
     ]);
-    const config = await discover('https://prod1.datalayer.run', 'ai.datalayer.mobile.preview', fetcher);
-    expect(sent[0]?.url).toBe('https://prod1.datalayer.run/api/iam/v1/oauth/.well-known/openid-configuration');
+    const config = await discover('https://core1.datalayer.run', 'ai.datalayer.mobile.preview', fetcher);
+    expect(sent[0]?.url).toBe('https://core1.datalayer.run/api/iam/v1/oauth/.well-known/openid-configuration');
     expect(config.clientId).toBe(`${ISSUER}/clients/datalayer-mobile.json`);
     expect(config.redirectUri).toBe('ai.datalayer.mobile.preview://oauth');
   });
@@ -130,14 +130,14 @@ describe('the OAuth contract with IAM', () => {
 });
 
 describe('signing in inside the app', () => {
-  const RUN = 'https://prod1.datalayer.run';
+  const RUN = 'https://core1.datalayer.run';
   const json = (sent: Sent | undefined) => JSON.parse(String(sent?.init.body)) as Record<string, string>;
 
   it('posts a handle or email and password with the request of the app, for a code', async () => {
     const { sent, fetcher } = server(() => [200, { code: 'the-code', iss: ISSUER }]);
     const code = await passwordCode(RUN, CONFIG, { identifier: '  eric ', password: ' pass word ' }, 'the-challenge', fetcher);
     expect(code).toBe('the-code');
-    expect(sent[0]?.url).toBe('https://prod1.datalayer.run/api/iam/v1/oauth2/mobile/password');
+    expect(sent[0]?.url).toBe('https://core1.datalayer.run/api/iam/v1/oauth2/mobile/password');
     expect(sent[0]?.init.method).toBe('POST');
     expect(json(sent[0])).toEqual({
       client_id: CONFIG.clientId,
@@ -184,7 +184,7 @@ describe('signing in inside the app', () => {
 
   it('opens each provider at IAM, never at the web application', () => {
     expect(SIGN_IN_PROVIDERS).toEqual(['github', 'google', 'linkedin']);
-    expect(providerAuthorizationEndpoint(RUN, 'github')).toBe('https://prod1.datalayer.run/api/iam/v1/oauth2/mobile/github/authorize');
+    expect(providerAuthorizationEndpoint(RUN, 'github')).toBe('https://core1.datalayer.run/api/iam/v1/oauth2/mobile/github/authorize');
     for (const provider of SIGN_IN_PROVIDERS) {
       expect(providerAuthorizationEndpoint(RUN, provider)).not.toMatch(/datalayer\.ai/);
     }

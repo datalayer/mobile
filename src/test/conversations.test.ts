@@ -22,7 +22,7 @@ import { conversationFor, forgetConversations, HELD_LIMIT, heldCount, holdAs } f
 
 const ALWAYS_ON = {
   uid: 'd1', app_uid: 'a1', app_name: 'Desk', version: 3, target: 'hosted', state: 'live', always_on: true,
-  always_on_record: { state: 'running', url: 'https://r1.datalayer.run/agent-runtimes/rt-9/', agent_id: 'desk-agent' }
+  always_on_record: { state: 'running', url: 'https://run1.datalayer.run/agent-runtimes/rt-9/', agent_id: 'desk-agent' }
 };
 
 describe('threads and where they are reached', () => {
@@ -50,7 +50,7 @@ describe('threads and where they are reached', () => {
       return {
         reach: {
           session_uid: '', app_uid: 'a1', app_name: 'Desk', deployment_uid: 'd 1', version: 3, owner: false,
-          reach: options?.method === 'POST' ? 'runtime' : 'launch', url: 'https://r1/agent-runtimes/rt-2', agent_id: 'desk'
+          reach: options?.method === 'POST' ? 'runtime' : 'launch', url: 'https://run1/agent-runtimes/rt-2', agent_id: 'desk'
         }
       };
     }) as never;
@@ -66,7 +66,7 @@ describe('threads and where they are reached', () => {
     const limits: (number | undefined)[] = [];
     const client = (async (_path: string, options?: { timeoutMs?: number }) => {
       limits.push(options?.timeoutMs);
-      return { reach: { session_uid: 's1', app_uid: 'a1', app_name: 'Desk', deployment_uid: 'd1', version: 1, owner: true, reach: 'runtime', url: 'https://r1/agent-runtimes/rt-2', agent_id: 'desk' } };
+      return { reach: { session_uid: 's1', app_uid: 'a1', app_name: 'Desk', deployment_uid: 'd1', version: 1, owner: true, reach: 'runtime', url: 'https://run1/agent-runtimes/rt-2', agent_id: 'desk' } };
     }) as never;
     await startNewRuntime(client, 'd1');
     await startThreadRuntime(client, 's1');
@@ -77,11 +77,11 @@ describe('threads and where they are reached', () => {
 
   it('continues a thread where ai-agents says it continues now, whoever the application is', async () => {
     const place = { session_uid: 's1', app_uid: 'a1', app_name: 'Desk', deployment_uid: 'd1', version: 4, owner: false };
-    expect(threadReachOf({ ...place, reach: 'always_on', url: 'https://r1.datalayer.run/agent-runtimes/rt-9/', agent_id: 'desk' })).toEqual({
-      kind: 'reachable', on: 'always_on', address: { baseUrl: 'https://r1.datalayer.run/agent-runtimes/rt-9', agent: 'desk' },
+    expect(threadReachOf({ ...place, reach: 'always_on', url: 'https://run1.datalayer.run/agent-runtimes/rt-9/', agent_id: 'desk' })).toEqual({
+      kind: 'reachable', on: 'always_on', address: { baseUrl: 'https://run1.datalayer.run/agent-runtimes/rt-9', agent: 'desk' },
       appUid: 'a1', appName: 'Desk', deploymentUid: 'd1', version: 4, owner: false
     });
-    expect(threadReachOf({ ...place, reach: 'runtime', url: 'https://r1/agent-runtimes/rt-2', agent_id: 'desk' })).toMatchObject({ kind: 'reachable', on: 'own' });
+    expect(threadReachOf({ ...place, reach: 'runtime', url: 'https://run1/agent-runtimes/rt-2', agent_id: 'desk' })).toMatchObject({ kind: 'reachable', on: 'own' });
     expect(threadReachOf({ ...place, reach: 'launch' })).toMatchObject({ kind: 'launch', deploymentUid: 'd1', owner: false });
     expect(threadReachOf({ ...place, reach: 'closed', reason: 'Desk is paused by its owner, so this conversation is not continued now.' })).toEqual({
       kind: 'closed', why: 'Desk is paused by its owner, so this conversation is not continued now.'
@@ -89,11 +89,11 @@ describe('threads and where they are reached', () => {
     // Fail closed: no address, not HTTPS, no agent, an unknown kind, no deployment.
     for (const raw of [
       { ...place, reach: 'always_on' },
-      { ...place, reach: 'kept', url: 'https://r1/agent-runtimes/rt-2', agent_id: 'desk' },
-      { ...place, reach: 'runtime', url: 'http://r1/agent-runtimes/rt-2', agent_id: 'desk' },
+      { ...place, reach: 'kept', url: 'https://run1/agent-runtimes/rt-2', agent_id: 'desk' },
+      { ...place, reach: 'runtime', url: 'http://run1/agent-runtimes/rt-2', agent_id: 'desk' },
       { ...place, reach: 'runtime', url: 'javascript:alert(1)', agent_id: 'desk' },
-      { ...place, reach: 'always_on', url: 'https://r1/agent-runtimes/rt-2' },
-      { ...place, reach: 'somewhere', url: 'https://r1/agent-runtimes/rt-2', agent_id: 'desk' },
+      { ...place, reach: 'always_on', url: 'https://run1/agent-runtimes/rt-2' },
+      { ...place, reach: 'somewhere', url: 'https://run1/agent-runtimes/rt-2', agent_id: 'desk' },
       { ...place, deployment_uid: '', reach: 'launch' },
       { reach: 'closed' }
     ]) {
@@ -102,7 +102,7 @@ describe('threads and where they are reached', () => {
     const asked: { path: string; method?: string }[] = [];
     const client = (async (path: string, options?: { method?: string }) => {
       asked.push({ path, method: options?.method });
-      return { reach: { ...place, reach: options?.method === 'POST' ? 'runtime' : 'launch', url: 'https://r1/agent-runtimes/rt-2', agent_id: 'desk' } };
+      return { reach: { ...place, reach: options?.method === 'POST' ? 'runtime' : 'launch', url: 'https://run1/agent-runtimes/rt-2', agent_id: 'desk' } };
     }) as never;
     expect(await locateThread(client, 's 1')).toMatchObject({ kind: 'launch' });
     expect(await startThreadRuntime(client, 's 1')).toMatchObject({ kind: 'reachable', on: 'own' });

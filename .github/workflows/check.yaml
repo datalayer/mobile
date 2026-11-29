@@ -201,14 +201,14 @@ jobs:
         env:
           E2E_TOKEN: ${{ secrets.DATALAYER_MOBILE_E2E_TOKEN }}
           E2E_CHAT_APP: ${{ secrets.DATALAYER_MOBILE_E2E_CHAT_APP }}
-          E2E_RUNTIMES_URL: https://r1.datalayer.run
-          E2E_RUN_URL: https://prod1.datalayer.run
+          E2E_RUNTIMES_URL: https://run1.datalayer.run
+          E2E_RUN_URL: https://core1.datalayer.run
         run: node scripts/e2e-chat-reach.mjs
 
   # The Maestro smoke flows on Android: an e2e build (APP_VARIANT=preview,
   # EXPO_PUBLIC_BUILD_PROFILE=e2e: the token sign-in is offered) made here — prebuild,
   # then Gradle, never on a laptop — installed on an emulator and driven against
-  # the r1 runtimes plane as the test account. The flows need the test account's
+  # the run1 runtimes plane as the test account. The flows need the test account's
   # API token (secret DATALAYER_MOBILE_E2E_TOKEN), a second account's (DATALAYER_MOBILE_E2E_SECOND_TOKEN)
   # and the applications they use (secrets DATALAYER_MOBILE_E2E_CHAT_APP, talked to,
   # and DATALAYER_MOBILE_E2E_LIFECYCLE_APP, which the flow pauses and resumes); without
@@ -221,8 +221,8 @@ jobs:
     env:
       APP_VARIANT: preview
       EXPO_PUBLIC_BUILD_PROFILE: e2e
-      EXPO_PUBLIC_DATALAYER_RUN_URL: https://prod1.datalayer.run
-      EXPO_PUBLIC_DATALAYER_RUNTIMES_URL: https://r1.datalayer.run
+      EXPO_PUBLIC_DATALAYER_RUN_URL: https://core1.datalayer.run
+      EXPO_PUBLIC_DATALAYER_RUNTIMES_URL: https://run1.datalayer.run
       EXPO_PUBLIC_DATALAYER_MCP_URL: https://mcp.datalayer.run
     steps:
       - uses: actions/checkout@v4
@@ -320,7 +320,7 @@ jobs:
     timeout-minutes: 45
     continue-on-error: true
     env:
-      EXPO_PUBLIC_DATALAYER_RUNTIMES_URL: https://r1.datalayer.run
+      EXPO_PUBLIC_DATALAYER_RUNTIMES_URL: https://run1.datalayer.run
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -396,8 +396,8 @@ jobs:
     env:
       APP_VARIANT: preview
       EXPO_PUBLIC_BUILD_PROFILE: e2e
-      EXPO_PUBLIC_DATALAYER_RUN_URL: https://prod1.datalayer.run
-      EXPO_PUBLIC_DATALAYER_RUNTIMES_URL: https://r1.datalayer.run
+      EXPO_PUBLIC_DATALAYER_RUN_URL: https://core1.datalayer.run
+      EXPO_PUBLIC_DATALAYER_RUNTIMES_URL: https://run1.datalayer.run
       EXPO_PUBLIC_DATALAYER_MCP_URL: https://mcp.datalayer.run
     steps:
       - uses: actions/checkout@v4
@@ -506,5 +506,5 @@ jobs:
         env:
           E2E_TOKEN: ${{ secrets.DATALAYER_MOBILE_E2E_TOKEN }}
           E2E_CHAT_APP: ${{ secrets.DATALAYER_MOBILE_E2E_CHAT_APP }}
-          E2E_RUNTIMES_URL: https://r1.datalayer.run
+          E2E_RUNTIMES_URL: https://run1.datalayer.run
         run: node scripts/stop-e2e-conversation-runtimes.mjs

@@ -94,8 +94,8 @@ export function environmentOf(variables: Record<string, string | undefined>): En
 
 let current: Environment | undefined;
 
-export const PRODUCTION_RUN_URL = 'https://prod1.datalayer.run';
-export const PRODUCTION_RUNTIMES_URL = 'https://r1.datalayer.run';
+export const PRODUCTION_RUN_URL = 'https://core1.datalayer.run';
+export const PRODUCTION_RUNTIMES_URL = 'https://run1.datalayer.run';
 export const PRODUCTION_MCP_URL = 'https://mcp.datalayer.run';
 
 /** This build's environment; Expo inlines `EXPO_PUBLIC_*` only when each is read by name. */
