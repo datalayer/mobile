@@ -9,7 +9,7 @@ import {
 } from '../api/protocolConnections';
 
 /**
- * One entry of IAM's GET /api/iam/v1/pap/my/connections as it answers today
+ * One entry of IAM's GET /api/iam/v1/poppy/my/connections as it answers today
  * (pap_custody.connections_of): the reference and protocol, then what record_consent
  * and record_session (PAP 0.4's four conversation fields) kept beside it.
  */
@@ -75,13 +75,13 @@ describe('protocol connections in your name', () => {
     const fetcher = fetcherOf({ connections: [held] });
     const client = createClient({ baseUrl: 'https://run.test', getAccessToken: () => 'person-token', fetch: fetcher });
     await expect(listProtocolConnections(client)).resolves.toHaveLength(1);
-    expect(fetcher).toHaveBeenCalledWith('https://run.test/api/iam/v1/pap/my/connections', expect.objectContaining({ method: 'GET' }));
+    expect(fetcher).toHaveBeenCalledWith('https://run.test/api/iam/v1/poppy/my/connections', expect.objectContaining({ method: 'GET' }));
 
     const disconnectFetch = fetcherOf({ disconnected: true, revoked_at_company: true });
     const disconnectClient = createClient({ baseUrl: 'https://run.test', getAccessToken: () => 'person-token', fetch: disconnectFetch });
     await expect(disconnectProtocolConnection(disconnectClient, 'ref /1')).resolves.toEqual({ revokedAtCounterpart: true });
     expect(disconnectFetch).toHaveBeenCalledWith(
-      'https://run.test/api/iam/v1/pap/my/connections/ref%20%2F1',
+      'https://run.test/api/iam/v1/poppy/my/connections/ref%20%2F1',
       expect.objectContaining({ method: 'DELETE' })
     );
   });

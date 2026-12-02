@@ -41,7 +41,7 @@ export type ProtocolConnection = {
   session: ProtocolSession | null;
 };
 
-const BASE = '/api/iam/v1/pap/my/connections';
+const BASE = '/api/iam/v1/poppy/my/connections';
 const SIGN_INS = new Set(['direct', 'device', 'mediated']);
 
 const strings = (value: unknown): string[] | null =>
