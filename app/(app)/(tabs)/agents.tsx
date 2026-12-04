@@ -4,6 +4,8 @@
  */
 
 import { useRouter, type Href } from 'expo-router';
+import { ALWAYS_ON_WORDS, alwaysOnBudgetOf } from '../../../src/api/deployments';
+import { agentsOf } from '../../../src/api/runtimes';
 import { EmptyState, Screen } from '../../../src/components/primitives';
 import { QueryView, Row, SectionTitle } from '../../../src/components/states';
 import { useAgentRuntimes, useApplications, useFaces } from '../../../src/features/queries';
@@ -27,24 +29,52 @@ export default function Agents() {
   };
   return (
     <Screen refreshing={applications.isRefetching || runtimes.isRefetching} onRefresh={refresh}>
-      <SectionTitle>Applications</SectionTitle>
+      <SectionTitle>Your agents</SectionTitle>
+      {/* One list: an agent is an agent however it was launched; always on is an attribute, marked. */}
       <QueryView query={applications}>
-        {apps =>
-          apps.length === 0 ? (
-            <EmptyState title="No application deployed" detail="Applications you deploy on Datalayer appear here." />
-          ) : (
-            apps.map(app => (
-              <Row
-                key={app.appUid}
-                leading={<AppFace face={faces.byUid.get(app.appUid)} />}
-                title={app.name || 'Application'}
-                badge={app.state === 'paused' ? 'Paused' : 'Live'}
-                meta={app.deployments.map(d => d.target).join(', ')}
-                onPress={() => router.push({ pathname: '/apps/[appUid]', params: { appUid: app.appUid } })}
-              />
-            ))
-          )
-        }
+        {apps => (
+          <QueryView query={runtimes}>
+            {list => {
+              const agents = agentsOf(apps, list);
+              return agents.length === 0 ? (
+                <EmptyState title="No agent yet" detail="The agents you ship or launch on Datalayer appear here." />
+              ) : (
+                agents.map(agent =>
+                  agent.from === 'deployment' ? (
+                    <Row
+                      key={agent.key}
+                      leading={<AppFace face={faces.byUid.get(agent.application.appUid)} />}
+                      title={agent.application.name || 'Agent'}
+                      badge={agent.application.state === 'paused' ? 'Paused' : 'Live'}
+                      mark={agent.application.alwaysOn ? ALWAYS_ON_WORDS.label : undefined}
+                      detail={
+                        agent.application.alwaysOn
+                          ? ALWAYS_ON_WORDS.budget(alwaysOnBudgetOf(agent.application.alwaysOn))
+                          : undefined
+                      }
+                      meta={agent.application.deployments.map(d => d.target).join(', ')}
+                      onPress={() =>
+                        router.push({ pathname: '/apps/[appUid]', params: { appUid: agent.application.appUid } })
+                      }
+                    />
+                  ) : (
+                    <Row
+                      key={agent.key}
+                      title={agent.runtime.givenName || agent.runtime.runtimeName}
+                      badge={agent.runtime.state}
+                      mark={agent.runtime.alwaysOn ? ALWAYS_ON_WORDS.label : undefined}
+                      detail={agent.runtime.agentSpecId || agent.runtime.environment}
+                      meta={agent.runtime.startedAt ? `Started ${relativeTime(agent.runtime.startedAt)}` : undefined}
+                      onPress={() =>
+                        router.push({ pathname: '/agents/[runtimeName]', params: { runtimeName: agent.runtime.runtimeName } })
+                      }
+                    />
+                  )
+                )
+              );
+            }}
+          </QueryView>
+        )}
       </QueryView>
       <SectionTitle>Your conversations</SectionTitle>
       <QueryView query={threads}>
@@ -52,7 +82,7 @@ export default function Agents() {
           list.length === 0 ? (
             <EmptyState
               title="No conversation yet"
-              detail="Your conversations with applications, yours or shared with you, appear here."
+              detail="Your conversations with agents, yours or shared with you, appear here."
             />
           ) : (
             list.slice(0, 20).map(thread => (
@@ -77,13 +107,13 @@ export default function Agents() {
       <QueryView query={shared}>
         {list =>
           list.length === 0 ? (
-            <EmptyState title="Nothing shared with you" detail="Applications other people invite you to appear here." />
+            <EmptyState title="Nothing shared with you" detail="Agents other people invite you to appear here." />
           ) : (
             list.map(item => (
               <Row
                 key={`shared-${item.uid}`}
                 leading={<AppFace face={faces.byUid.get(item.appUid)} />}
-                title={item.appName || 'An application'}
+                title={item.appName || 'An agent'}
                 badge={item.state === 'live' ? undefined : item.state === 'paused' ? 'Paused' : 'Gone'}
                 detail={item.says || (item.ownerName ? `Shared by ${item.ownerName}` : undefined)}
                 onPress={
@@ -95,28 +125,7 @@ export default function Agents() {
                         } as unknown as Href)
                     : undefined
                 }
-                accessibilityHint={item.state === 'live' ? 'Starts a new conversation with this application' : undefined}
-              />
-            ))
-          )
-        }
-      </QueryView>
-      <SectionTitle>Running agents</SectionTitle>
-      <QueryView query={runtimes}>
-        {list =>
-          list.length === 0 ? (
-            <EmptyState title="No agent running" detail="Agents you launch outside an application appear here." />
-          ) : (
-            list.map(runtime => (
-              <Row
-                key={runtime.runtimeName}
-                title={runtime.givenName || runtime.runtimeName}
-                badge={runtime.state}
-                detail={runtime.agentSpecId || runtime.environment}
-                meta={runtime.startedAt ? `Started ${relativeTime(runtime.startedAt)}` : undefined}
-                onPress={() =>
-                  router.push({ pathname: '/agents/[runtimeName]', params: { runtimeName: runtime.runtimeName } })
-                }
+                accessibilityHint={item.state === 'live' ? 'Starts a new conversation with this agent' : undefined}
               />
             ))
           )

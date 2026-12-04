@@ -10,7 +10,7 @@ name: Sign in
 - tapOn:
     id: "tab-agents"
 - extendedWaitUntil:
-    visible: "Applications"
+    visible: "Your agents"
     timeout: 30000
 - tapOn:
     id: "tab-activity"

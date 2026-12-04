@@ -72,7 +72,7 @@ against a deployed IAM yet: the routes ship with the next IAM image.
 | The person's deployments, each with what it speaks | `GET /api/ai-agents/v1/apps/deployments` | 200, 5 hosted deployments, each `speaks.known: true`, 4 kept running |
 | One application's, its identity checked now | `GET /api/ai-agents/v1/apps/deployments?app_uid=…&identity=true` | 200, `speaks.registry` and `speaks.identity` (probed the same day as the owner account) |
 | Shared with the person | `GET /api/ai-agents/v1/apps/deployments/shared` | 200, none |
-| Standalone runtimes | `GET /api/runtimes/v1/runtimes` | 200; the drill's agent runtime listed while it ran (`agent_spec_id: example-simple`, environment `ai-agents-env`), absent after |
+| Agent runtimes (each with its `deployment_uid` and, from services 4bef73229, `always_on`) | `GET /api/runtimes/v1/runtimes` | 200; the drill's agent runtime listed while it ran (`agent_spec_id: example-simple`, environment `ai-agents-env`), absent after |
 | The person's conversations | `GET /api/ai-agents/v1/apps/conversations/mine/threads?limit=50` | 200, 50 threads |
 
 ### Approvals

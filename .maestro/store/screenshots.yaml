@@ -49,7 +49,7 @@ name: Store screenshots
 - tapOn:
     id: "tab-agents"
 - extendedWaitUntil:
-    visible: "Applications"
+    visible: "Your agents"
     timeout: 30000
 - takeScreenshot: store-05-agents
 - tapOn:

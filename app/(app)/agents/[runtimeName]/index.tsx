@@ -11,7 +11,7 @@ import { actionOf } from '../../../../src/features/approvals/format';
 import { useAgentRuntimes, usePendingApprovals } from '../../../../src/features/queries';
 import { absoluteTime, relativeTime } from '../../../../src/i18n/time';
 
-/** A standalone agent runtime: no Appspec, activity, rules or reset. */
+/** An agent on a runtime of its own: no Appspec, activity, rules or reset. */
 export default function AgentDetail() {
   const { runtimeName = '' } = useLocalSearchParams<{ runtimeName: string }>();
   const router = useRouter();
@@ -30,6 +30,7 @@ export default function AgentDetail() {
             <>
               <Stack.Screen options={{ title: runtime.givenName || runtime.runtimeName }} />
               <Field label="State" value={runtime.state} />
+              <Field label="Always on" value={runtime.alwaysOn ? 'Yes' : ''} />
               <Field label="Agent" value={runtime.agentSpecId} />
               <Field label="Environment" value={runtime.environment} />
               <Field label="Started" value={runtime.startedAt ? `${absoluteTime(runtime.startedAt)} (${relativeTime(runtime.startedAt)})` : ''} />

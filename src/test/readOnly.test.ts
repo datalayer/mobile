@@ -4,7 +4,8 @@
  */
 
 import { approvalOf, waitingFirst } from '../api/approvals';
-import { applicationsOf, deploymentOf } from '../api/deployments';
+import { ALWAYS_ON_WORDS, alwaysOnBudgetOf, applicationsOf, deploymentOf } from '../api/deployments';
+import { agentsOf, listedRuntimesOf } from '../api/runtimes';
 import { activityOf, isAgentRuntime, runtimeOf } from '@datalayer/agent-runtimes/lib/portable';
 import { environmentOf } from '../config/environment';
 import { actionOf, argumentsShown, messageOfApproval, rowSummary, whyAsked } from '../features/approvals/format';
@@ -97,6 +98,59 @@ describe('running agents', () => {
     const notebook = runtimeOf({ runtime_name: 'r2', type: 'notebook', environment: { name: 'python-cpu-env' } });
     expect(agent.environment).toBe('ai-agents-env');
     expect([agent, notebook].filter(isAgentRuntime).map(r => r.runtimeName)).toEqual(['r1']);
+  });
+});
+
+describe('your agents, one list', () => {
+  // 2026-12-04T12:00:00Z
+  const NOW = Date.UTC(2026, 11, 4, 12) / 1000;
+  const deployments = [
+    deploymentOf({
+      uid: 'd1', app_uid: 'a', app_name: 'Desk', state: 'live', target: 'hosted', updated_at: '2026-12-03',
+      always_on: true, spend_limit: 10,
+      always_on_record: {
+        state: 'running', day: '2026-12-04', spent_day: 1, launched_at: NOW - 100, burning_rate: 0.01, reserved: 100,
+        url: 'https://run1.datalayer.run/agent-runtimes/rt-9/'
+      }
+    }),
+    deploymentOf({ uid: 'd2', app_uid: 'b', app_name: 'Digest', state: 'paused', target: 'hosted', updated_at: '2026-12-01' })
+  ];
+  const runtimes = listedRuntimesOf({
+    runtimes: [
+      { runtime_name: 'r1', type: 'agent', given_name: 'always-on-d1', deployment_uid: 'd1', always_on: true },
+      { runtime_name: 'r2', type: 'agent', given_name: 'Crawler', agent_spec_id: 'crawler' },
+      { runtime_name: 'r3', type: 'agent', given_name: 'Elsewhere', deployment_uid: 'dX', always_on: true },
+      { runtime_name: 'r4', type: 'notebook', environment: { name: 'python-cpu-env' } }
+    ]
+  });
+
+  it('reads each runtime’s deployment and always on, as the Operator answers them', () => {
+    expect(runtimes.map(r => [r.runtimeName, r.deploymentUid, r.alwaysOn])).toEqual([
+      ['r1', 'd1', true],
+      ['r2', '', false],
+      ['r3', 'dX', true]
+    ]);
+  });
+
+  it('lists an agent once however it was launched, its always-on runtime with its deployment', () => {
+    const agents = agentsOf(applicationsOf(deployments), runtimes);
+    expect(agents.map(agent => agent.key)).toEqual(['app-a', 'app-b', 'runtime-r2', 'runtime-r3']);
+  });
+
+  it('marks an always-on agent with its budget, spent today of its limit, as the web says it', () => {
+    const [desk, digest] = applicationsOf(deployments);
+    expect(desk!.alwaysOn?.uid).toBe('d1');
+    expect(digest!.alwaysOn).toBeNull();
+    const budget = alwaysOnBudgetOf(desk!.alwaysOn!, NOW);
+    expect(budget.limit).toBe(10);
+    expect(budget.spent).toBeCloseTo(2);
+    expect(ALWAYS_ON_WORDS.budget(budget)).toBe('2.00 of 10.00 credits today');
+    expect(ALWAYS_ON_WORDS.budget({ spent: 0, limit: 0 })).toBe('0.00 credits today, no limit');
+    // Yesterday's spend is not today's; a public one with no limit set has the default.
+    const yesterday = deploymentOf({ uid: 'd3', target: 'embedded', always_on: true, always_on_record: { state: 'stopped', day: '2026-12-03', spent_day: 7 } });
+    expect(alwaysOnBudgetOf(yesterday, NOW)).toEqual({ spent: 0, limit: 50 });
+    // The budget is read, never where it runs.
+    expect(JSON.stringify(desk)).not.toContain('rt-9');
   });
 });
 

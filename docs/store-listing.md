@@ -50,7 +50,7 @@ APPROVALS, THE WHOLE REQUEST IN VIEW
 When an agent needs your consent - to send an email, run a tool, reach a company in your name - the request lands in your Inbox, oldest first. You see who asks, what it will do, with which arguments, and for which application, before you answer. Approve or Reject, and the agent carries on or stops. Nothing runs on your behalf without you.
 
 YOUR AGENTS AND APPLICATIONS, LIVE
-The Agents tab lists the applications and agents you keep running on Datalayer, live or paused, with what each one is doing right now. Open one to read its details, the protocols it may speak, and the conversations it has had.
+The Agents tab lists your agents on Datalayer in one list, live or paused, however they were launched, those kept always on marked so with what they spent today, and what each one is doing right now. Open one to read its details, the protocols it may speak, and the conversations it has had.
 
 ACTIVITY, WITH THE TIMES
 The Activity tab tells you what each application did, is doing, and has scheduled, with the time of every step - the tools it called, the answers it gave, the approvals it asked for.
@@ -152,7 +152,7 @@ Datalayer is free to download and contains no ads and no in-app purchases. Learn
 > When an agent needs your consent — to send an email, run a tool, reach a company in your name — Datalayer asks you on your phone. You see the whole request before you answer: who asks, what it will do, with which arguments. A notification never approves anything by itself, and an answer given elsewhere is never overwritten.
 >
 > - **Inbox.** Every approval waiting for you, oldest first, with the full request.
-> - **Agents.** Your running applications and agents, live or paused, with what they are doing.
+> - **Agents.** Your agents in one list, live or paused, those kept always on marked so, with what they are doing.
 > - **Activity.** What each application did, is doing and has scheduled, with the times.
 > - **Conversations.** Talk to an application or agent, follow its answer as it streams, and stop it.
 > - **In your name.** The companies your applications act for you at, and a way to end that.
@@ -185,7 +185,7 @@ Datalayer charges nothing in the app: there are no in-app purchases, subscriptio
 >
 > What you will see:
 > - **Inbox**: one approval waiting. *Mail assistant* asks to send a mail to team@example.com ("Weekly update"). Open it to see the whole request: who asks, the tool and its arguments. **Approve** and **Reject** both work. The mail sender is a fake one: nothing is sent, whichever you choose. Once answered, the approval leaves the Inbox.
-> - **Agents**: the application *Mail assistant*, kept running on Datalayer, with what it is doing.
+> - **Agents**: the agent *Mail assistant*, marked *Always on*, with what it spent today and what it is doing.
 > - **Activity**: what *Mail assistant* did and is doing, with the times.
 > - **Conversations**: the conversation that asked for the approval. Open it, or start a new one with *Mail assistant* (for example "What can you do?") and follow its answer as it streams; **Stop** ends an answer. Asking it to send a mail creates a new approval in the Inbox.
 > - **Settings**: notifications, *In your name* and *Delete account*. Please do not delete the review account.

@@ -79,6 +79,7 @@ export function Row({
   detail,
   meta,
   badge,
+  mark,
   leading,
   onPress,
   accessibilityHint
@@ -87,13 +88,15 @@ export function Row({
   detail?: string;
   meta?: string;
   badge?: string;
+  /** A second label beside the badge, said after it: an attribute, such as *Always on*. */
+  mark?: string;
   /** Drawn before the text, outside its accessible label: a face. */
   leading?: ReactNode;
   onPress?: () => void;
   accessibilityHint?: string;
 }) {
   const { colors, radius } = useNativeTheme();
-  const label = [title, badge, detail, meta].filter(Boolean).join(', ');
+  const label = [title, badge, mark, detail, meta].filter(Boolean).join(', ');
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : 'text'}
@@ -123,6 +126,15 @@ export function Row({
             style={[styles.badge, { borderColor: colors.accent, borderRadius: Math.min(radius.control, 8) }]}
           >
             {badge}
+          </Text>
+        ) : null}
+        {mark ? (
+          <Text
+            tone="accent"
+            size="small"
+            style={[styles.badge, { borderColor: colors.accent, borderRadius: Math.min(radius.control, 8) }]}
+          >
+            {mark}
           </Text>
         ) : null}
       </View>
