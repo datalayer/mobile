@@ -15,19 +15,11 @@ import type { Application } from './deployments';
 import { record, records, text } from './fields';
 
 /**
- * An agent runtime with the deployment it was launched for (`''` for none),
- * whether it is kept always on and whether it is anonymous shared (one of the
- * runtimes signed-out visitors share, always on too), as the Operator answers
- * them (`deployment_uid`, `always_on`, `anonymous_shared`): attributes, never kinds.
+ * An agent runtime with the deployment it was launched for (`''` for none)
+ * and whether it is kept always on, as the Operator answers them
+ * (`deployment_uid`, `always_on`): an attribute, never a kind.
  */
-export type ListedRuntime = AgentRuntime & { deploymentUid: string; alwaysOn: boolean; anonymousShared: boolean };
-
-/** What the list says of an anonymous shared runtime, beside *Always on*. */
-export const ANONYMOUS_SHARED_LABEL = 'Anonymous shared';
-
-/** A runtime's attributes as the list marks them: *Always on*, *Anonymous shared*, both, or nothing. */
-export const marksOf = (runtime: Pick<ListedRuntime, 'alwaysOn' | 'anonymousShared'>, alwaysOnLabel: string): string | undefined =>
-  [runtime.alwaysOn ? alwaysOnLabel : '', runtime.anonymousShared ? ANONYMOUS_SHARED_LABEL : ''].filter(Boolean).join(', ') || undefined;
+export type ListedRuntime = AgentRuntime & { deploymentUid: string; alwaysOn: boolean };
 
 /** The runtimes service's answer, agent runtimes only, each with its deployment and always on. */
 export function listedRuntimesOf(body: Record<string, unknown>): ListedRuntime[] {
@@ -36,12 +28,7 @@ export function listedRuntimesOf(body: Record<string, unknown>): ListedRuntime[]
   );
   return agentRuntimesOf(body).map(runtime => {
     const item = record(raw.get(runtime.runtimeName));
-    return {
-      ...runtime,
-      deploymentUid: text(item.deployment_uid),
-      alwaysOn: item.always_on === true,
-      anonymousShared: item.anonymous_shared === true
-    };
+    return { ...runtime, deploymentUid: text(item.deployment_uid), alwaysOn: item.always_on === true };
   });
 }
 

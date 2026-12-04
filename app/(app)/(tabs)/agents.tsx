@@ -5,7 +5,7 @@
 
 import { useRouter, type Href } from 'expo-router';
 import { ALWAYS_ON_WORDS, alwaysOnBudgetOf } from '../../../src/api/deployments';
-import { agentsOf, marksOf } from '../../../src/api/runtimes';
+import { agentsOf } from '../../../src/api/runtimes';
 import { EmptyState, Screen } from '../../../src/components/primitives';
 import { QueryView, Row, SectionTitle } from '../../../src/components/states';
 import { useAgentRuntimes, useApplications, useFaces } from '../../../src/features/queries';
@@ -62,7 +62,7 @@ export default function Agents() {
                       key={agent.key}
                       title={agent.runtime.givenName || agent.runtime.runtimeName}
                       badge={agent.runtime.state}
-                      mark={marksOf(agent.runtime, ALWAYS_ON_WORDS.label)}
+                      mark={agent.runtime.alwaysOn ? ALWAYS_ON_WORDS.label : undefined}
                       detail={agent.runtime.agentSpecId || agent.runtime.environment}
                       meta={agent.runtime.startedAt ? `Started ${relativeTime(agent.runtime.startedAt)}` : undefined}
                       onPress={() =>

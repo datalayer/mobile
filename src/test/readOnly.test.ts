@@ -5,7 +5,7 @@
 
 import { approvalOf, waitingFirst } from '../api/approvals';
 import { ALWAYS_ON_WORDS, alwaysOnBudgetOf, applicationsOf, deploymentOf } from '../api/deployments';
-import { agentsOf, listedRuntimesOf, marksOf } from '../api/runtimes';
+import { agentsOf, listedRuntimesOf } from '../api/runtimes';
 import { activityOf, isAgentRuntime, runtimeOf } from '@datalayer/agent-runtimes/lib/portable';
 import { environmentOf } from '../config/environment';
 import { actionOf, argumentsShown, messageOfApproval, rowSummary, whyAsked } from '../features/approvals/format';
@@ -130,16 +130,6 @@ describe('your agents, one list', () => {
       ['r2', '', false],
       ['r3', 'dX', true]
     ]);
-  });
-
-  it('marks an anonymous shared runtime Always on and Anonymous shared, as the Operator answers it', () => {
-    // An Anonymous Shared Runtime, under the name the platform's configuration gives it.
-    const [demos] = listedRuntimesOf({
-      runtimes: [{ runtime_name: 'r5', type: 'agent', given_name: 'Demos 1', always_on: true, anonymous_shared: true }]
-    });
-    expect([demos.givenName, demos.alwaysOn, demos.anonymousShared]).toEqual(['Demos 1', true, true]);
-    expect(marksOf(demos, ALWAYS_ON_WORDS.label)).toBe('Always on, Anonymous shared');
-    expect(runtimes.map(r => marksOf(r, ALWAYS_ON_WORDS.label))).toEqual(['Always on', undefined, 'Always on']);
   });
 
   it('lists an agent once however it was launched, its always-on runtime with its deployment', () => {

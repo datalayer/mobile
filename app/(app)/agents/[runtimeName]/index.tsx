@@ -31,7 +31,6 @@ export default function AgentDetail() {
               <Stack.Screen options={{ title: runtime.givenName || runtime.runtimeName }} />
               <Field label="State" value={runtime.state} />
               <Field label="Always on" value={runtime.alwaysOn ? 'Yes' : ''} />
-              <Field label="Anonymous shared" value={runtime.anonymousShared ? 'Yes' : ''} />
               <Field label="Agent" value={runtime.agentSpecId} />
               <Field label="Environment" value={runtime.environment} />
               <Field label="Started" value={runtime.startedAt ? `${absoluteTime(runtime.startedAt)} (${relativeTime(runtime.startedAt)})` : ''} />
