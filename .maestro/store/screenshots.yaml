@@ -63,10 +63,10 @@ name: Store screenshots
     id: "tab-agents"
 # The list puts recently started applications first: scroll to this one.
 - scrollUntilVisible:
-    element: ".*${E2E_CHAT_APP}.*"
+    element: ".*${E2E_CHAT_AGENT_NAME}.*"
     timeout: 30000
     centerElement: true
-- tapOn: ".*${E2E_CHAT_APP}.*"
+- tapOn: ".*${E2E_CHAT_AGENT_NAME}.*"
 - extendedWaitUntil:
     visible:
       id: "conversation-new"

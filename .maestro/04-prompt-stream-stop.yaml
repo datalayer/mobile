@@ -1,4 +1,4 @@
-# Prompt, stream and stop: a new conversation with the application E2E_CHAT_APP, a streamed answer,
+# Prompt, stream and stop: a new conversation with the agent E2E_CHAT_AGENT_NAME (slug E2E_CHAT_AGENT), a streamed answer,
 # then a long answer stopped while it streams, and the conversation ended. Two model requests.
 # Where the conversation is had is ai-agents' answer, read first (scripts/chat-reach.js): on its owner's
 # kept computer when that answers, on one of the test account's own already running for it, or — when
@@ -12,10 +12,10 @@ name: Prompt, stream and stop
     id: "tab-agents"
 # The list puts recently started applications first: scroll to this one.
 - scrollUntilVisible:
-    element: ".*${E2E_CHAT_APP}.*"
+    element: ".*${E2E_CHAT_AGENT_NAME}.*"
     timeout: 30000
     centerElement: true
-- tapOn: ".*${E2E_CHAT_APP}.*"
+- tapOn: ".*${E2E_CHAT_AGENT_NAME}.*"
 - runScript: scripts/chat-reach.js
 - tapOn:
     id: "conversation-new"

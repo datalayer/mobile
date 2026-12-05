@@ -14,6 +14,13 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# The agent the prompt flow talks to: the test account's always-on Assistant (owner
+# datalayer-demo, private), found by its slug among the account's deployments; its name
+# is what the Agents list shows and the flows tap.
+env:
+  E2E_CHAT_AGENT: assistant-demo
+  E2E_CHAT_AGENT_NAME: Assistant
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -161,11 +168,11 @@ jobs:
             grep -qx 'HERMES PROOF HELD' dist/hermes/$platform/proof.txt
           done
 
-  # The Maestro flows need the test account: all four secrets are set
+  # The Maestro flows need the test account: its secrets are set
   # since 16 October 2026 12:37 UTC (the first flows ran in run 38901889765). A fork's
   # pull request, which gets no secrets, skips the e2e jobs cleanly and says so here.
   # Job conditions cannot read secrets, so this job reads them and says whether
-  # all four are set.
+  # all three are set.
   e2e-account:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -177,13 +184,11 @@ jobs:
         env:
           E2E_TOKEN: ${{ secrets.DATALAYER_MOBILE_E2E_TOKEN }}
           E2E_SECOND_TOKEN: ${{ secrets.DATALAYER_MOBILE_E2E_SECOND_TOKEN }}
-          E2E_CHAT_APP: ${{ secrets.DATALAYER_MOBILE_E2E_CHAT_APP }}
           E2E_LIFECYCLE_APP: ${{ secrets.DATALAYER_MOBILE_E2E_LIFECYCLE_APP }}
         run: |
           missing=""
           [ -n "$E2E_TOKEN" ] || missing="$missing secret DATALAYER_MOBILE_E2E_TOKEN (the test account's API token);"
           [ -n "$E2E_SECOND_TOKEN" ] || missing="$missing secret DATALAYER_MOBILE_E2E_SECOND_TOKEN (a second account's API token);"
-          [ -n "$E2E_CHAT_APP" ] || missing="$missing secret DATALAYER_MOBILE_E2E_CHAT_APP (an application of the test account the prompt flow talks to);"
           [ -n "$E2E_LIFECYCLE_APP" ] || missing="$missing secret DATALAYER_MOBILE_E2E_LIFECYCLE_APP (an application of the test account the flow pauses and resumes);"
           if [ -n "$missing" ]; then
             echo "::notice title=Maestro smoke flows skipped::e2e-android and e2e-ios are skipped until the test account is set:$missing in the repository's settings."
@@ -200,7 +205,6 @@ jobs:
         continue-on-error: true
         env:
           E2E_TOKEN: ${{ secrets.DATALAYER_MOBILE_E2E_TOKEN }}
-          E2E_CHAT_APP: ${{ secrets.DATALAYER_MOBILE_E2E_CHAT_APP }}
           E2E_RUNTIMES_URL: https://run1.datalayer.run
           E2E_RUN_URL: https://core1.datalayer.run
         run: node scripts/e2e-chat-reach.mjs
@@ -210,9 +214,9 @@ jobs:
   # then Gradle, never on a laptop — installed on an emulator and driven against
   # the run1 runtimes plane as the test account. The flows need the test account's
   # API token (secret DATALAYER_MOBILE_E2E_TOKEN), a second account's (DATALAYER_MOBILE_E2E_SECOND_TOKEN)
-  # and the applications they use (secrets DATALAYER_MOBILE_E2E_CHAT_APP, talked to,
-  # and DATALAYER_MOBILE_E2E_LIFECYCLE_APP, which the flow pauses and resumes); without
-  # them the job is skipped (e2e-account says which is missing).
+  # and the application the flow pauses and resumes (DATALAYER_MOBILE_E2E_LIFECYCLE_APP); the
+  # prompt flow talks to E2E_CHAT_AGENT (above, no secret). Without the secrets the job is
+  # skipped (e2e-account says which is missing).
   e2e-android:
     needs: e2e-account
     if: needs.e2e-account.outputs.ready == 'true'
@@ -274,7 +278,6 @@ jobs:
         env:
           E2E_TOKEN: ${{ secrets.DATALAYER_MOBILE_E2E_TOKEN }}
           E2E_SECOND_TOKEN: ${{ secrets.DATALAYER_MOBILE_E2E_SECOND_TOKEN }}
-          E2E_CHAT_APP: ${{ secrets.DATALAYER_MOBILE_E2E_CHAT_APP }}
           E2E_LIFECYCLE_APP: ${{ secrets.DATALAYER_MOBILE_E2E_LIFECYCLE_APP }}
         with:
           api-level: 34
@@ -286,7 +289,7 @@ jobs:
             maestro test .maestro --format junit --output maestro-android.xml
             -e E2E_TOKEN="$E2E_TOKEN" -e E2E_SECOND_TOKEN="$E2E_SECOND_TOKEN"
             -e E2E_RUN_URL="$EXPO_PUBLIC_DATALAYER_RUN_URL" -e E2E_RUNTIMES_URL="$EXPO_PUBLIC_DATALAYER_RUNTIMES_URL"
-            -e E2E_CHAT_APP="$E2E_CHAT_APP" -e E2E_LIFECYCLE_APP="$E2E_LIFECYCLE_APP"
+            -e E2E_CHAT_AGENT_NAME="$E2E_CHAT_AGENT_NAME" -e E2E_CHAT_AGENT="$E2E_CHAT_AGENT" -e E2E_LIFECYCLE_APP="$E2E_LIFECYCLE_APP"
       # Maestro's commands.json and maestro.log hold every -e value, the tokens among them, and
       # the screen hierarchies hold what was typed: this repository's artifacts are public. Those
       # files are dropped, any other holding a token too, and the step fails if one is left.
@@ -340,7 +343,6 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           E2E_TOKEN: ${{ secrets.DATALAYER_MOBILE_E2E_TOKEN }}
-          E2E_CHAT_APP: ${{ secrets.DATALAYER_MOBILE_E2E_CHAT_APP }}
         with:
           api-level: 34
           arch: x86_64
@@ -355,7 +357,7 @@ jobs:
             adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
             adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e fully true -e mobile hide
             adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
-            maestro test .maestro/store/screenshots.yaml --test-output-dir store-output -e E2E_TOKEN="$E2E_TOKEN" -e E2E_RUNTIMES_URL="$EXPO_PUBLIC_DATALAYER_RUNTIMES_URL" -e E2E_CHAT_APP="$E2E_CHAT_APP"
+            maestro test .maestro/store/screenshots.yaml --test-output-dir store-output -e E2E_TOKEN="$E2E_TOKEN" -e E2E_RUNTIMES_URL="$EXPO_PUBLIC_DATALAYER_RUNTIMES_URL" -e E2E_CHAT_AGENT_NAME="$E2E_CHAT_AGENT_NAME"
       # takeScreenshot writes where Maestro is run or into its output directory: the
       # store-*.png are gathered from both, with the screenshots of a failed step, and
       # nothing else of Maestro's results is kept.
@@ -454,7 +456,6 @@ jobs:
         env:
           E2E_TOKEN: ${{ secrets.DATALAYER_MOBILE_E2E_TOKEN }}
           E2E_SECOND_TOKEN: ${{ secrets.DATALAYER_MOBILE_E2E_SECOND_TOKEN }}
-          E2E_CHAT_APP: ${{ secrets.DATALAYER_MOBILE_E2E_CHAT_APP }}
           E2E_LIFECYCLE_APP: ${{ secrets.DATALAYER_MOBILE_E2E_LIFECYCLE_APP }}
           # A cold runner's Simulator can take longer than Maestro's default to start its driver.
           MAESTRO_DRIVER_STARTUP_TIMEOUT: "240000"
@@ -466,7 +467,7 @@ jobs:
           maestro --device "$device" test .maestro --format junit --output maestro-ios.xml \
             -e E2E_TOKEN="$E2E_TOKEN" -e E2E_SECOND_TOKEN="$E2E_SECOND_TOKEN" \
             -e E2E_RUN_URL="$EXPO_PUBLIC_DATALAYER_RUN_URL" -e E2E_RUNTIMES_URL="$EXPO_PUBLIC_DATALAYER_RUNTIMES_URL" \
-            -e E2E_CHAT_APP="$E2E_CHAT_APP" -e E2E_LIFECYCLE_APP="$E2E_LIFECYCLE_APP"
+            -e E2E_CHAT_AGENT_NAME="$E2E_CHAT_AGENT_NAME" -e E2E_CHAT_AGENT="$E2E_CHAT_AGENT" -e E2E_LIFECYCLE_APP="$E2E_LIFECYCLE_APP"
       # Maestro's commands.json and maestro.log hold every -e value, the tokens among them, and
       # the screen hierarchies hold what was typed: this repository's artifacts are public. Those
       # files are dropped, any other holding a token too, and the step fails if one is left.
@@ -505,6 +506,5 @@ jobs:
       - name: Stop the conversation computers the flows started
         env:
           E2E_TOKEN: ${{ secrets.DATALAYER_MOBILE_E2E_TOKEN }}
-          E2E_CHAT_APP: ${{ secrets.DATALAYER_MOBILE_E2E_CHAT_APP }}
           E2E_RUNTIMES_URL: https://run1.datalayer.run
         run: node scripts/stop-e2e-conversation-runtimes.mjs
