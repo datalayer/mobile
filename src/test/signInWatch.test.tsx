@@ -19,7 +19,7 @@ import { forgetSignIns, pollSignIns, signInWatchOf, watchingAny, watchSignIn } f
 import { DEFAULT_PREFERENCE, ThemeProvider } from '../theme/ThemeProvider';
 
 const stands = (raw: Record<string, unknown>, appUid = 'app-1', company = 'shop.example'): SignInStands | null =>
-  signInStandsOf({ app_uid: 'app-1', company: 'shop.example', issuer: 'https://shop.example', ...raw }, { appUid, company });
+  signInStandsOf({ agentspec_uid: 'app-1', company: 'shop.example', issuer: 'https://shop.example', ...raw }, { agentspecUid: appUid, company });
 
 afterEach(() => forgetSignIns());
 

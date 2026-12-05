@@ -76,10 +76,10 @@ describe('the inbox', () => {
 describe('deployments', () => {
   it('group under their application, previews apart, live when any is', () => {
     const apps = applicationsOf([
-      deploymentOf({ uid: 'd1', app_uid: 'a', app_name: 'Triage', state: 'paused', target: 'hosted', updated_at: '2026-01-01' }),
-      deploymentOf({ uid: 'd2', app_uid: 'a', state: 'live', target: 'embedded', updated_at: '2026-01-03' }),
-      deploymentOf({ uid: 'd3', app_uid: 'a', target: 'preview' }),
-      deploymentOf({ uid: 'd4', app_uid: 'b', app_name: 'Digest', state: 'paused', updated_at: '2026-01-02' })
+      deploymentOf({ uid: 'd1', agentspec_uid: 'a', agentspec_name: 'Triage', state: 'paused', target: 'hosted', updated_at: '2026-01-01' }),
+      deploymentOf({ uid: 'd2', agentspec_uid: 'a', state: 'live', target: 'embedded', updated_at: '2026-01-03' }),
+      deploymentOf({ uid: 'd3', agentspec_uid: 'a', target: 'preview' }),
+      deploymentOf({ uid: 'd4', agentspec_uid: 'b', agentspec_name: 'Digest', state: 'paused', updated_at: '2026-01-02' })
     ]);
     expect(apps.map(app => [app.appUid, app.name, app.state, app.deployments.length])).toEqual([
       ['a', 'Triage', 'live', 2],
@@ -106,14 +106,14 @@ describe('your agents, one list', () => {
   const NOW = Date.UTC(2026, 11, 4, 12) / 1000;
   const deployments = [
     deploymentOf({
-      uid: 'd1', app_uid: 'a', app_name: 'Desk', state: 'live', target: 'hosted', updated_at: '2026-12-03',
+      uid: 'd1', agentspec_uid: 'a', agentspec_name: 'Desk', state: 'live', target: 'hosted', updated_at: '2026-12-03',
       always_on: true, spend_limit: 10,
       always_on_record: {
         state: 'running', day: '2026-12-04', spent_day: 1, launched_at: NOW - 100, burning_rate: 0.01, reserved: 100,
         url: 'https://run1.datalayer.run/agent-runtimes/rt-9/'
       }
     }),
-    deploymentOf({ uid: 'd2', app_uid: 'b', app_name: 'Digest', state: 'paused', target: 'hosted', updated_at: '2026-12-01' })
+    deploymentOf({ uid: 'd2', agentspec_uid: 'b', agentspec_name: 'Digest', state: 'paused', target: 'hosted', updated_at: '2026-12-01' })
   ];
   const runtimes = listedRuntimesOf({
     runtimes: [

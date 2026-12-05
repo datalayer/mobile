@@ -50,7 +50,7 @@ export class DirectController {
 
   /** Opens it under the conversation a company answered in: the parent's composer is locked from now. */
   open(company: string, conversationId: string): void {
-    this.set({ open: openDirect({ appUid: this.appUid, company, conversationId }), problem: '' });
+    this.set({ open: openDirect({ agentspecUid: this.appUid, company, conversationId }), problem: '' });
   }
 
   /** Back to the application: the parent's composer talks to it again. */

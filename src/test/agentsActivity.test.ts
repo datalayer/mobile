@@ -37,7 +37,7 @@ describe('application activity wording', () => {
     expect(
       scheduledSays({
         deploymentUid: 'd1',
-        appUid: 'a1',
+        agentspecUid: 'a1',
         version: 3,
         position: 0,
         cron: '0 9 * * 1',

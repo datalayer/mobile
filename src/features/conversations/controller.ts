@@ -8,15 +8,16 @@
  * portable clients and conversation reducer, driven for a screen. No React:
  * a screen subscribes to it.
  *
- * - An application's conversation is a session of its runtime's Session API:
- *   started with the first message, then a message per turn; a question it
+ * - An application's conversation is a session of its agent on its runtime
+ *   (the Session API, under the agent's ULID): started with the first message, then a message per turn; a question it
  *   asks is answered by a message (text, a choice) or a settings change (a
- *   form); a file question is answered on the web.
+ *   form); a file question is answered on the web. The agent's ULID is read
+ *   from its runtime when the conversation is first asked for something.
  * - A standalone agent's is a thread of its AG-UI mount: each run carries the
  *   conversation so far; there is no session to reopen or end.
- * - Stop cancels the turn and leaves the conversation open. Reopening reads
- *   the session and its messages first and resumes only a stopped session or
- *   one the runtime no longer holds (from its record). Nothing is ever sent
+ * - Stop pauses the turn's session on the runtime. Reopening reads the
+ *   session and its messages first and resumes only a paused session or one
+ *   the runtime no longer holds. Nothing is ever sent
  *   again by itself: a turn the phone lost while away is read back from the
  *   server, never repeated.
  * - Kept in memory only: nothing of a conversation is written to the device.
@@ -33,17 +34,17 @@ import {
   withTurnEnded,
   type AgentRunClient,
   type AgUiEvent,
-  type AppSessionsClient,
+  type AgentSessionsClient,
   type ConversationState,
   type RunMeasure
 } from '@datalayer/agent-runtimes/lib/portable';
 
 export type AppTarget = {
   kind: 'app';
-  sessions: AppSessionsClient;
-  agent: string;
+  /** The agent's sessions on its runtime, once the runtime has said the agent's ULID; asked once. */
+  sessions: () => Promise<AgentSessionsClient>;
   deploymentUid: string;
-  appUid: string;
+  agentspecUid: string;
   version: number;
 };
 
@@ -124,7 +125,9 @@ export class ConversationController {
     }
     const conversation = reduceConversation(this.view.conversation, event);
     const session = conversation.session;
-    const uid = this.view.uid ?? (session && typeof session.uid === 'string' ? session.uid : null);
+    // The runtime names the session it opened by its ULID (`session_uid`, under the agent's ULID).
+    const minted = session && typeof session.session_uid === 'string' && session.session_uid ? session.session_uid : null;
+    const uid = this.view.uid ?? minted;
     this.set({ conversation, uid });
   };
 
@@ -134,27 +137,27 @@ export class ConversationController {
 
   /**
    * Read an application's conversation from the server: what the session
-   * holds while it is open; a stopped session, or one the runtime no longer
-   * holds, resumed (from its record). An agent's thread has nothing to read.
+   * holds while it is open; a paused session, or one the runtime no longer
+   * holds, resumed. An agent's thread has nothing to read.
    */
   async open(): Promise<void> {
     const uid = this.view.uid;
     if (this.target.kind !== 'app' || !uid) {
       return;
     }
-    const { sessions, agent } = this.target;
     this.set({ opening: true });
     try {
+      const sessions = await this.target.sessions();
       let described: Record<string, unknown> | null = null;
       try {
         described = await sessions.describe(uid);
       } catch (error) {
         if (!(error instanceof RuntimeRefusal && error.status === 404)) throw error;
       }
-      if (!described || described.state === 'stopped') {
-        // Not held, or stopped: resumed, its conversation said by the stream's snapshot.
+      if (!described || described.state === 'paused') {
+        // Not held, or paused: resumed, its conversation said by the stream's snapshot.
         this.set({ conversation: emptyConversation() });
-        await this.stream(signal => sessions.resume(uid, agent, { onEvent: this.apply, signal }));
+        await this.stream(signal => sessions.resume(uid, { onEvent: this.apply, signal }));
         return;
       }
       const messages = await sessions.messages(uid);
@@ -199,13 +202,17 @@ export class ConversationController {
       await this.stream(signal => runs.run(thread, this.newId(), turns, { onEvent: this.apply, signal }));
       return true;
     }
-    const { sessions, agent, deploymentUid, appUid, version } = this.target;
+    const { deploymentUid, agentspecUid, version } = this.target;
+    const sessions = await this.sessionsOrSaid();
+    if (!sessions) {
+      return false;
+    }
     const uid = this.view.uid;
     if (!uid) {
       // The runtime mints the session's uid (a ULID): its `agent.session`
       // event, the stream's first, names it to `apply`.
       await this.stream(signal =>
-        sessions.start({ agent, deploymentUid, appUid, version, opener: said }, { onEvent: this.apply, signal })
+        sessions.start({ deploymentUid, agentspecUid, version, opener: said }, { onEvent: this.apply, signal })
       );
     } else {
       await this.stream(signal => sessions.message(uid, said, { onEvent: this.apply, signal }));
@@ -219,15 +226,18 @@ export class ConversationController {
     if (this.target.kind !== 'app' || !uid || this.view.conversation.asking?.kind !== 'form' || this.running) {
       return false;
     }
-    const { sessions } = this.target;
+    const sessions = await this.sessionsOrSaid();
+    if (!sessions) {
+      return false;
+    }
     await this.stream(signal => sessions.changeSettings(uid, values, { onEvent: this.apply, signal }));
     return true;
   }
 
   /**
    * Stop the turn: the stream is cancelled here and on the runtime (the
-   * session's Stop, or the agent thread's terminate). The conversation stays
-   * open; the turn is said as stopped. Returns how long the runtime took.
+   * session's Stop, which pauses it, or the agent thread's terminate); the
+   * turn is said as stopped and the next message goes on with it. Returns how long the runtime took.
    */
   async stop(): Promise<number> {
     if (!this.running) {
@@ -243,7 +253,7 @@ export class ConversationController {
     if (uid) {
       try {
         if (this.target.kind === 'app') {
-          await this.target.sessions.stop(uid);
+          await (await this.target.sessions()).stop(uid);
         } else {
           await this.target.runs.terminate(uid);
         }
@@ -259,7 +269,7 @@ export class ConversationController {
     return latency;
   }
 
-  /** End an application's conversation for good (its record stays). */
+  /** End an application's conversation for good: the runtime deletes it and answers its export. */
   async end(): Promise<void> {
     const uid = this.view.uid;
     if (this.target.kind !== 'app' || !uid) {
@@ -268,7 +278,7 @@ export class ConversationController {
     if (this.running) {
       await this.stop();
     }
-    await this.target.sessions.end(uid);
+    await (await this.target.sessions()).remove(uid);
     this.set({ ended: true });
   }
 
@@ -290,6 +300,19 @@ export class ConversationController {
     for (const lingering of this.told) lingering.abort();
     this.told.clear();
     this.listeners.clear();
+  }
+
+  /** The agent's sessions, or `null` with the reason said in the conversation. */
+  private async sessionsOrSaid(): Promise<AgentSessionsClient | null> {
+    if (this.target.kind !== 'app') {
+      return null;
+    }
+    try {
+      return await this.target.sessions();
+    } catch (error) {
+      this.set({ conversation: withError(this.view.conversation, error instanceof Error ? error.message : String(error)) });
+      return null;
+    }
   }
 
   private async stream(run: (signal: AbortSignal) => Promise<void>): Promise<void> {

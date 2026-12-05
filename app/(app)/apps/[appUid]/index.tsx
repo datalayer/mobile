@@ -112,7 +112,7 @@ export default function ApplicationDetail() {
           if (!app) {
             return <ProblemView error={new Problem('not-found', `application ${appUid}`)} />;
           }
-          const waiting = (approvals.data ?? []).filter(a => a.toolArgs._app_uid === appUid);
+          const waiting = (approvals.data ?? []).filter(a => a.toolArgs._agentspec_uid === appUid);
           return (
             <>
               <Stack.Screen options={{ title: app.name || 'Application' }} />
@@ -140,8 +140,7 @@ export default function ApplicationDetail() {
                         <Row
                           key={thread.sessionUid}
                           title={threadTitle(thread)}
-                          detail={thread.title && thread.firstAsked ? thread.firstAsked : undefined}
-                          meta={`${relativeTime(thread.startedAt)} · ${thread.turns} ${thread.turns === 1 ? 'turn' : 'turns'}`}
+                          meta={`${relativeTime(thread.lastActivityAt)} · ${thread.turns} ${thread.turns === 1 ? 'turn' : 'turns'}`}
                           onPress={() => openConversation(thread.deploymentUid, thread.sessionUid)}
                           accessibilityHint="Opens this conversation where it was left"
                         />

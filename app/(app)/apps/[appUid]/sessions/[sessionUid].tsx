@@ -48,7 +48,7 @@ function AppConversation({
 }) {
   // A new conversation is told apart from another started here by when this screen opened.
   const [key] = useState(() => `${Date.now()}`);
-  const { controller, view } = useConversation({ kind: 'app', address, appUid, deploymentUid, version, sessionUid, key });
+  const { controller, view } = useConversation({ kind: 'app', address, agentspecUid: appUid, deploymentUid, version, sessionUid, key });
   const { accessToken } = useSession();
   // A Direct Conversation under this one, opened from what a company answered; in memory only.
   const [direct] = useState(() => directControllerFor(appUid, environment().runUrl, environment().gatewayUrl, accessToken, (input, init) => fetch(input, init)));

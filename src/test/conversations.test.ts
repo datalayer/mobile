@@ -10,9 +10,9 @@
  * and what survives navigation and the background.
  */
 
-import { RUN_CUT_SHORT, RuntimeRefusal, type AgUiEvent, type AppSessionsClient, type AgentRunClient, type RunMeasure, type StreamOptions } from '@datalayer/agent-runtimes/lib/portable';
+import { RUN_CUT_SHORT, RuntimeRefusal, type AgUiEvent, type AgentSessionsClient, type AgentRunClient, type RunMeasure, type StreamOptions } from '@datalayer/agent-runtimes/lib/portable';
 import {
-  LAUNCH_TIMEOUT_MS, locateNew, locateThread, REACH_UNREAD, runtimeAgents, startNewRuntime, startThreadRuntime, threadOf, threadReachOf, threadTitle
+  LAUNCH_TIMEOUT_MS, listThreads, locateNew, locateThread, REACH_UNREAD, runtimeAgents, runtimeAgentUid, startNewRuntime, startThreadRuntime, threadOf, threadReachOf, threadTitle
 } from '../api/conversations';
 import { deploymentOf, listShared } from '../api/deployments';
 import { flushRunMetrics, runMetrics, setMetricsSink } from '../telemetry/runMetrics';
@@ -21,20 +21,50 @@ import { blocksOf, linkAllowed, spansOf } from '../features/conversations/markdo
 import { conversationFor, forgetConversations, HELD_LIMIT, heldCount, holdAs } from '../features/conversations/registry';
 
 const ALWAYS_ON = {
-  uid: 'd1', app_uid: 'a1', app_name: 'Desk', version: 3, target: 'hosted', state: 'live', always_on: true,
+  uid: 'd1', agentspec_uid: 'a1', agentspec_name: 'Desk', version: 3, target: 'hosted', state: 'live', always_on: true,
   always_on_record: { state: 'running', url: 'https://run1.datalayer.run/agent-runtimes/rt-9/', agent_id: 'desk-agent' }
 };
 
 describe('threads and where they are reached', () => {
-  it('lists a thread without the runtime-only asked-for preamble', () => {
+  it('lists a session as ai-agents lists it from the Operator, its moment in seconds read as ISO', () => {
     const thread = threadOf({
-      session_uid: 's1', app_uid: 'a1', deployment_uid: 'd1', started_at: '2026-10-14T10:00:00Z', title: '',
-      first_asked: '<asked-for>PAP: Ada through Acme</asked-for>\nWhere is my order?', turns: 2, tags: ['orders', 3]
+      uid: 'S1', address: 'A1:S1', agent_uid: 'A1', state: 'paused', agentspec_uid: 'a1', deployment_uid: 'd1',
+      last_activity_at: 1796458334, title: '', turns: 2
     });
-    expect(thread).toMatchObject({ sessionUid: 's1', deploymentUid: 'd1', firstAsked: 'Where is my order?', turns: 2, tags: ['orders'] });
-    expect(threadTitle(thread)).toBe('Where is my order?');
+    expect(thread).toEqual({
+      sessionUid: 'S1', address: 'A1:S1', appUid: 'a1', deploymentUid: 'd1', state: 'paused',
+      lastActivityAt: new Date(1796458334 * 1000).toISOString(), title: '', turns: 2
+    });
+    expect(threadTitle(thread)).toBe('A conversation with no words yet');
     expect(threadTitle({ ...thread, title: 'Order 7' })).toBe('Order 7');
-    expect(() => threadOf({ session_uid: 's', first_asked: '<asked-for>never closed' })).toThrow(/never closes/);
+  });
+
+  it("lists the person's own sessions, one agent's kept here", async () => {
+    const asked: string[] = [];
+    const client = (async (path: string) => {
+      asked.push(path);
+      return { sessions: [
+        { uid: 'S1', agentspec_uid: 'a1', deployment_uid: 'd1', state: 'open' },
+        { uid: 'S2', agentspec_uid: 'a2', deployment_uid: 'd2', state: 'open' },
+        { agentspec_uid: 'a1' }
+      ] };
+    }) as never;
+    expect((await listThreads(client, 'a1')).map(thread => thread.sessionUid)).toEqual(['S1']);
+    expect((await listThreads(client)).map(thread => thread.sessionUid)).toEqual(['S1', 'S2']);
+    expect(asked).toEqual(['/api/ai-agents/v1/agents/sessions?limit=50', '/api/ai-agents/v1/agents/sessions?limit=50']);
+  });
+
+  it("reads the agent's ULID from its runtime's list, by the agent ai-agents named", async () => {
+    const fetcher = jest.fn(async () => new Response(JSON.stringify({ agents: [
+      { id: 'default', agent_uid: '', agent_spec_id: 'desk' },
+      { id: 'desk', agent_uid: '01M92M48DPNNGZZ856JMS68X80', agent_spec_id: 'desk' }
+    ] })));
+    const address = { baseUrl: 'https://run1/agent-runtimes/rt-2', agent: 'desk' };
+    expect(await runtimeAgentUid(address, 'tok', fetcher as never)).toBe('01M92M48DPNNGZZ856JMS68X80');
+    expect((fetcher.mock.calls[0] as unknown[])[0]).toBe('https://run1/agent-runtimes/rt-2/api/v1/runtime-agents');
+    await expect(runtimeAgentUid({ ...address, agent: 'default' }, 'tok', fetcher as never)).rejects.toThrow(/does not run default/);
+    const refused = jest.fn(async () => new Response('{}', { status: 503 }));
+    await expect(runtimeAgentUid(address, 'tok', refused as never)).rejects.toThrow(/503/);
   });
 
   it('never reads a conversation address from a deployment: only ai-agents locates it', () => {
@@ -49,7 +79,7 @@ describe('threads and where they are reached', () => {
       asked.push({ path, method: options?.method });
       return {
         reach: {
-          session_uid: '', app_uid: 'a1', app_name: 'Desk', deployment_uid: 'd 1', version: 3, owner: false,
+          session_uid: '', agentspec_uid: 'a1', agentspec_name: 'Desk', deployment_uid: 'd 1', version: 3, owner: false,
           reach: options?.method === 'POST' ? 'runtime' : 'launch', url: 'https://run1/agent-runtimes/rt-2', agent_id: 'desk'
         }
       };
@@ -57,8 +87,8 @@ describe('threads and where they are reached', () => {
     expect(await locateNew(client, 'd 1')).toMatchObject({ kind: 'launch', deploymentUid: 'd 1', owner: false });
     expect(await startNewRuntime(client, 'd 1')).toMatchObject({ kind: 'reachable', on: 'own', address: { agent: 'desk' } });
     expect(asked).toEqual([
-      { path: '/api/ai-agents/v1/apps/conversations/mine/deployments/d%201/reach', method: undefined },
-      { path: '/api/ai-agents/v1/apps/conversations/mine/deployments/d%201/reach', method: 'POST' }
+      { path: '/api/ai-agents/v1/agents/conversations/mine/deployments/d%201/reach', method: undefined },
+      { path: '/api/ai-agents/v1/agents/conversations/mine/deployments/d%201/reach', method: 'POST' }
     ]);
   });
 
@@ -66,7 +96,7 @@ describe('threads and where they are reached', () => {
     const limits: (number | undefined)[] = [];
     const client = (async (_path: string, options?: { timeoutMs?: number }) => {
       limits.push(options?.timeoutMs);
-      return { reach: { session_uid: 's1', app_uid: 'a1', app_name: 'Desk', deployment_uid: 'd1', version: 1, owner: true, reach: 'runtime', url: 'https://run1/agent-runtimes/rt-2', agent_id: 'desk' } };
+      return { reach: { session_uid: 's1', agentspec_uid: 'a1', agentspec_name: 'Desk', deployment_uid: 'd1', version: 1, owner: true, reach: 'runtime', url: 'https://run1/agent-runtimes/rt-2', agent_id: 'desk' } };
     }) as never;
     await startNewRuntime(client, 'd1');
     await startThreadRuntime(client, 's1');
@@ -76,7 +106,7 @@ describe('threads and where they are reached', () => {
   });
 
   it('continues a thread where ai-agents says it continues now, whoever the application is', async () => {
-    const place = { session_uid: 's1', app_uid: 'a1', app_name: 'Desk', deployment_uid: 'd1', version: 4, owner: false };
+    const place = { session_uid: 's1', agentspec_uid: 'a1', agentspec_name: 'Desk', deployment_uid: 'd1', version: 4, owner: false };
     expect(threadReachOf({ ...place, reach: 'always_on', url: 'https://run1.datalayer.run/agent-runtimes/rt-9/', agent_id: 'desk' })).toEqual({
       kind: 'reachable', on: 'always_on', address: { baseUrl: 'https://run1.datalayer.run/agent-runtimes/rt-9', agent: 'desk' },
       appUid: 'a1', appName: 'Desk', deploymentUid: 'd1', version: 4, owner: false
@@ -107,8 +137,8 @@ describe('threads and where they are reached', () => {
     expect(await locateThread(client, 's 1')).toMatchObject({ kind: 'launch' });
     expect(await startThreadRuntime(client, 's 1')).toMatchObject({ kind: 'reachable', on: 'own' });
     expect(asked).toEqual([
-      { path: '/api/ai-agents/v1/apps/conversations/mine/threads/s%201/reach', method: undefined },
-      { path: '/api/ai-agents/v1/apps/conversations/mine/threads/s%201/reach', method: 'POST' }
+      { path: '/api/ai-agents/v1/agents/conversations/mine/threads/s%201/reach', method: undefined },
+      { path: '/api/ai-agents/v1/agents/conversations/mine/threads/s%201/reach', method: 'POST' }
     ]);
   });
 
@@ -170,9 +200,12 @@ function fakeSessions(plays: Played[], described: Record<string, unknown> | 'gon
     start: async (start, options) => { calls.push(['start', start]); return play(options); },
     message: async (uid, text, options) => { calls.push(['message', uid, text]); return play(options); },
     changeSettings: async (uid, values, options) => { calls.push(['settings', uid, values]); return play(options); },
-    resume: async (uid, agent, options) => { calls.push(['resume', uid, agent]); return play(options); },
-    stop: async uid => { calls.push(['stop', uid]); return { uid, state: 'stopped' }; },
-    end: async uid => { calls.push(['end', uid]); return { uid, state: 'ended' }; },
+    resume: async (uid, options) => { calls.push(['resume', uid]); return play(options); },
+    stop: async uid => { calls.push(['stop', uid]); return { uid, state: 'paused' }; },
+    remove: async uid => {
+      calls.push(['end', uid]);
+      return { address: `A1:${uid}`, agent_uid: 'A1', session_uid: uid, details: {}, revision: '', messages: [], usage: {} };
+    },
     describe: async uid => {
       calls.push(['describe', uid]);
       if (described === 'gone') throw new RuntimeRefusal(404, 'Session not held.');
@@ -182,13 +215,13 @@ function fakeSessions(plays: Played[], described: Record<string, unknown> | 'gon
       calls.push(['messages', uid]);
       return [{ id: 'u0', role: 'user', content: 'Earlier', createdAt: new Date() }, { id: 'a0', role: 'assistant', content: 'Answered earlier', createdAt: new Date() }];
     }
-  } as Partial<AppSessionsClient> as AppSessionsClient;
+  } as Partial<AgentSessionsClient> as AgentSessionsClient;
   return { sessions, calls };
 }
 
 let ids = 0;
 const newId = () => `id-${(ids += 1)}`;
-const appTarget = (sessions: AppSessionsClient) => ({ kind: 'app' as const, sessions, agent: 'desk-agent', deploymentUid: 'd1', appUid: 'a1', version: 3 });
+const appTarget = (sessions: AgentSessionsClient) => ({ kind: 'app' as const, sessions: async () => sessions, deploymentUid: 'd1', agentspecUid: 'a1', version: 3 });
 const texts = (controller: ConversationController) =>
   controller.getView().conversation.items.map(item => ('text' in item ? `${item.kind}:${item.text}` : item.kind === 'end' ? `end:${item.end}` : item.kind));
 
@@ -198,10 +231,10 @@ describe('prompt, stream, stop and resume', () => {
   it('starts a new conversation with the first message on the deployment’s always-on runtime', async () => {
     // The runtime mints the session's uid, a ULID, and names it first.
     const minted = '01KA1B2C3D4E5F6G7H8J9K0M1N';
-    const { sessions, calls } = fakeSessions([turn({ type: 'CUSTOM', name: 'agent.session', value: { uid: minted, state: 'open' } }, ...words('a1', 'Hello Ada'))]);
+    const { sessions, calls } = fakeSessions([turn({ type: 'CUSTOM', name: 'agent.session', value: { address: `01KA0000000000000000000000:${minted}`, agent_uid: '01KA0000000000000000000000', session_uid: minted, state: 'open' } }, ...words('a1', 'Hello Ada'))]);
     const controller = new ConversationController(appTarget(sessions), null, newId);
     expect(await controller.send('  Hi  ')).toBe(true);
-    expect(calls).toEqual([['start', { agent: 'desk-agent', deploymentUid: 'd1', appUid: 'a1', version: 3, opener: 'Hi' }]]);
+    expect(calls).toEqual([['start', { deploymentUid: 'd1', agentspecUid: 'a1', version: 3, opener: 'Hi' }]]);
     expect(texts(controller)).toEqual(['message:Hi', 'message:Hello Ada']);
     expect(controller.getView().uid).toBe(minted);
     expect(controller.running).toBe(false);
@@ -275,17 +308,17 @@ describe('prompt, stream, stop and resume', () => {
     expect(texts(controller).slice(-1)).toEqual(['message:Next answer']);
   });
 
-  it('opens a held conversation by reading it; resumes only a stopped one or one no longer held', async () => {
+  it('opens a held conversation by reading it; resumes only a paused one or one no longer held', async () => {
     const open = fakeSessions([], { uid: 's1', state: 'open', asking: null });
     const held = new ConversationController(appTarget(open.sessions), 's1', newId);
     await held.open();
     expect(open.calls.map(call => call[0])).toEqual(['describe', 'messages']);
     expect(texts(held)).toEqual(['message:Earlier', 'message:Answered earlier']);
 
-    const stopped = fakeSessions([turn({ type: 'MESSAGES_SNAPSHOT', messages: [{ id: 'u', role: 'user', content: 'Before' }] })], { uid: 's1', state: 'stopped' });
+    const stopped = fakeSessions([turn({ type: 'MESSAGES_SNAPSHOT', messages: [{ id: 'u', role: 'user', content: 'Before' }] })], { uid: 's1', state: 'paused' });
     const reopened = new ConversationController(appTarget(stopped.sessions), 's1', newId);
     await reopened.open();
-    expect(stopped.calls).toEqual([['describe', 's1'], ['resume', 's1', 'desk-agent']]);
+    expect(stopped.calls).toEqual([['describe', 's1'], ['resume', 's1']]);
     expect(texts(reopened)).toEqual(['message:Before']);
 
     const gone = fakeSessions([turn({ type: 'MESSAGES_SNAPSHOT', messages: [{ id: 'u', role: 'user', content: 'From the record' }] })], 'gone');
@@ -414,16 +447,16 @@ describe('applications shared with you, from the server (decided 15 October 2026
       asked.push(path);
       return {
         shared: [
-          { uid: 'd1', app_uid: 'a1', app_name: 'Desk', state: 'live', says: '', owner: { uid: 'u1', name: 'Ada', handle: 'ada' } },
-          { uid: 'd2', app_uid: 'a2', app_name: 'Shop', state: 'paused', says: 'Paused by its owner: nothing is sent to it now.', owner: { uid: 'u2', handle: 'bo' } },
-          { uid: 'd3', app_uid: 'a3', app_name: 'Odd', state: 'weird', owner: {} },
-          { app_uid: 'a4' }
+          { uid: 'd1', agentspec_uid: 'a1', agentspec_name: 'Desk', state: 'live', says: '', owner: { uid: 'u1', name: 'Ada', handle: 'ada' } },
+          { uid: 'd2', agentspec_uid: 'a2', agentspec_name: 'Shop', state: 'paused', says: 'Paused by its owner: nothing is sent to it now.', owner: { uid: 'u2', handle: 'bo' } },
+          { uid: 'd3', agentspec_uid: 'a3', agentspec_name: 'Odd', state: 'weird', owner: {} },
+          { agentspec_uid: 'a4' }
         ],
-        gone: [{ uid: 'd5', app_uid: 'a5', state: 'gone', says: 'No longer deployed.' }]
+        gone: [{ uid: 'd5', agentspec_uid: 'a5', state: 'gone', says: 'No longer deployed.' }]
       };
     }) as never;
     const listed = await listShared(client);
-    expect(asked).toEqual(['/api/ai-agents/v1/apps/deployments/shared']);
+    expect(asked).toEqual(['/api/ai-agents/v1/agents/deployments/shared']);
     expect(listed.map(item => [item.uid, item.state, item.ownerName])).toEqual([
       ['d1', 'live', 'Ada'], ['d2', 'paused', '@bo'], ['d3', 'paused', ''], ['d5', 'gone', '']
     ]);
@@ -442,7 +475,7 @@ describe('conversation health, measured without words', () => {
       options => new Promise<void>(resolve => { options.onEvent({ type: 'RUN_STARTED' }); release = resolve; }),
       async () => { throw new TypeError('Network request failed'); },
       turn(...words('a2', 'Read back'))
-    ], { uid: 's1', state: 'stopped', asking: null });
+    ], { uid: 's1', state: 'paused', asking: null });
     const controller = new ConversationController(appTarget(sessions), 's1', newId, measures);
     await controller.send('A private question');
     expect(told[0]).toMatchObject({ surface: 'application', failure: null, stopLatencyMs: null });

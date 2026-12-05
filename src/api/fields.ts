@@ -21,3 +21,9 @@ export const records = (value: unknown): Raw[] =>
   Array.isArray(value) ? value.filter((item): item is Raw => Boolean(item) && typeof item === 'object') : [];
 
 export const segment = (value: string): string => encodeURIComponent(value);
+
+/** A moment as ISO text: given as ISO text, or as seconds since the epoch (the Operator's); `''` otherwise. */
+export const isoOf = (value: unknown): string => {
+  if (typeof value === 'string') return value;
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? new Date(value * 1000).toISOString() : '';
+};

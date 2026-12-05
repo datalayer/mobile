@@ -3,7 +3,7 @@
  * Distributed under the terms of the Modified BSD License.
  */
 
-/** Deployed applications, from ai-agents (`/api/ai-agents/v1/apps/deployments`). */
+/** Deployed agents, from ai-agents (`/api/ai-agents/v1/agents/deployments`). */
 
 import {
   deploymentEventOf,
@@ -129,8 +129,8 @@ export function deploymentOf(raw: Raw): Deployment {
   const version = count(raw.version);
   return {
     uid: text(raw.uid),
-    appUid: text(raw.app_uid),
-    appName: text(raw.app_name),
+    appUid: text(raw.agentspec_uid),
+    appName: text(raw.agentspec_name),
     version: version > 0 ? Math.trunc(version) : 1,
     target: raw.target === 'embedded' || raw.target === 'preview' ? raw.target : 'hosted',
     state: raw.state === 'paused' ? 'paused' : 'live',
@@ -190,7 +190,7 @@ export function applicationsOf(deployments: readonly Deployment[]): Application[
   return [...byApp.values()].sort((a, b) => latest(b).localeCompare(latest(a)));
 }
 
-const BASE = '/api/ai-agents/v1/apps/deployments';
+const BASE = '/api/ai-agents/v1/agents/deployments';
 
 export async function listDeployments(client: Client): Promise<Deployment[]> {
   const body = await client(BASE);
@@ -202,7 +202,7 @@ export async function listDeployments(client: Client): Promise<Deployment[]> {
  * by the server (`identity=true`): Application → Protocols.
  */
 export async function listCheckedDeployments(client: Client, appUid: string): Promise<Deployment[]> {
-  const body = await client(`${BASE}?app_uid=${segment(appUid)}&identity=true`);
+  const body = await client(`${BASE}?agentspec_uid=${segment(appUid)}&identity=true`);
   return records(body.deployments).map(deploymentOf);
 }
 
@@ -266,8 +266,8 @@ const sharedOf = (raw: Raw, gone: boolean): SharedDeployment | null => {
   const state = gone ? 'gone' : raw.state === 'live' ? 'live' : 'paused';
   return {
     uid,
-    appUid: text(raw.app_uid),
-    appName: text(raw.app_name),
+    appUid: text(raw.agentspec_uid),
+    appName: text(raw.agentspec_name),
     state,
     // A state the phone cannot read is not live: nothing is offered for it.
     says: text(raw.says) || (state === 'live' ? '' : 'Nothing is sent to it now.'),
@@ -276,12 +276,12 @@ const sharedOf = (raw: Raw, gone: boolean): SharedDeployment | null => {
 };
 
 /**
- * The deployments shared with the person (ai-agents `/apps/deployments/shared`,
+ * The deployments shared with the person (ai-agents `/agents/deployments/shared`,
  * decided 15 October 2026): those that invite them now, live or paused, and
  * those they talked to that were taken down since.
  */
 export async function listShared(client: Client): Promise<SharedDeployment[]> {
-  const body = await client('/api/ai-agents/v1/apps/deployments/shared');
+  const body = await client(`${BASE}/shared`);
   return [
     ...records(body.shared).map(raw => sharedOf(raw, false)),
     ...records(body.gone).map(raw => sharedOf(raw, true))

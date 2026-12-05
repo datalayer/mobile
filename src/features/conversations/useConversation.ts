@@ -5,14 +5,14 @@
 
 /** A conversation for a screen: held in memory across navigation, read back when the app returns. */
 
-import { agentRunClient, appSessionsClient } from '@datalayer/agent-runtimes/lib/portable';
+import { agentRunClient, agentSessionsClient, type AgentSessionsClient } from '@datalayer/agent-runtimes/lib/portable';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { fetch as streamingFetch } from 'expo/fetch';
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import {
-  listThreads, locateNew, locateThread, startNewRuntime, startThreadRuntime, type ThreadReach
+  listThreads, locateNew, locateThread, runtimeAgentUid, startNewRuntime, startThreadRuntime, type ThreadReach
 } from '../../api/conversations';
 import { listShared, type SessionAddress } from '../../api/deployments';
 import { useSession } from '../../auth/SessionProvider';
@@ -23,7 +23,7 @@ import { conversationFor, holdAs } from './registry';
 /** Expo's `fetch`, whose response body streams (the platform's does not). */
 const fetcher = streamingFetch as unknown as typeof fetch;
 
-/** The query of a person's threads with an application. */
+/** The query of a person's threads with an agent. */
 export const threadsKey = (appUid: string) => ['conversations', appUid] as const;
 
 export function useThreads(appUid: string) {
@@ -100,7 +100,7 @@ export type ConversationTarget =
       kind: 'app';
       address: SessionAddress;
       deploymentUid: string;
-      appUid: string;
+      agentspecUid: string;
       version: number;
       /** The session to open again; none for a new conversation. */
       sessionUid: string | null;
@@ -129,13 +129,29 @@ export function useConversation(target: ConversationTarget) {
         runMetrics
       );
     }
+    // The agent's ULID is the runtime's to say: asked once, when the conversation first needs it.
+    const { address } = target;
+    let sessions: Promise<AgentSessionsClient> | null = null;
+    const sessionsOf = (): Promise<AgentSessionsClient> => {
+      if (sessions) {
+        return sessions;
+      }
+      const asked = runtimeAgentUid(address, accessToken(), fetcher).then(agentUid =>
+        agentSessionsClient({ ...options, baseUrl: address.baseUrl, agentUid })
+      );
+      // Refused (the runtime away): asked again the next time.
+      asked.catch(() => {
+        if (sessions === asked) sessions = null;
+      });
+      sessions = asked;
+      return asked;
+    };
     return new ConversationController(
       {
         kind: 'app',
-        sessions: appSessionsClient({ ...options, baseUrl: target.address.baseUrl }),
-        agent: target.address.agent,
+        sessions: sessionsOf,
         deploymentUid: target.deploymentUid,
-        appUid: target.appUid,
+        agentspecUid: target.agentspecUid,
         version: target.version
       },
       target.sessionUid,

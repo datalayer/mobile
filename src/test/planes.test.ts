@@ -15,7 +15,7 @@ describe('the two planes (16 October 2026)', () => {
     expect(serviceUrlOf(env, '/api/iam/v1/me')).toBe(env.runUrl);
     expect(serviceUrlOf(env, '/api/spacer/v1/spaces/items/types/app')).toBe(env.runUrl);
     expect(serviceUrlOf(env, '/api/otel/v1/otlp/v1/metrics')).toBe(env.runUrl);
-    expect(serviceUrlOf(env, '/api/ai-agents/v1/apps/deployments')).toBe(env.runtimesUrl);
+    expect(serviceUrlOf(env, '/api/ai-agents/v1/agents/deployments')).toBe(env.runtimesUrl);
     expect(serviceUrlOf(env, '/api/ai-agents/v1/tool-approvals?status=pending')).toBe(env.runtimesUrl);
     expect(serviceUrlOf(env, '/api/runtimes/v1/runtimes')).toBe(env.runtimesUrl);
     // A prefix is a whole segment: a route that only starts like one is not the runtimes plane's.
@@ -45,7 +45,7 @@ describe('the two planes (16 October 2026)', () => {
     }) as unknown as typeof fetch;
     const client = createClient({ baseUrl: path => serviceUrlOf(env, path), getAccessToken: () => 't', fetch: fetcher });
     await client('/api/iam/v1/me');
-    await client('/api/ai-agents/v1/apps/deployments');
-    expect(asked).toEqual(['https://core1.datalayer.run/api/iam/v1/me', 'https://run1.datalayer.run/api/ai-agents/v1/apps/deployments']);
+    await client('/api/ai-agents/v1/agents/deployments');
+    expect(asked).toEqual(['https://core1.datalayer.run/api/iam/v1/me', 'https://run1.datalayer.run/api/ai-agents/v1/agents/deployments']);
   });
 });

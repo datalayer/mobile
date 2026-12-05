@@ -26,7 +26,7 @@ export default function Inbox() {
             list.map(approval => (
               <Row
                 key={approval.id}
-                leading={<AppFace face={faceFor(faces, { appUid: approval.toolArgs._app_uid, agentId: approval.agentId })} />}
+                leading={<AppFace face={faceFor(faces, { appUid: approval.toolArgs._agentspec_uid, agentId: approval.agentId })} />}
                 title={actionOf(approval.toolName)}
                 badge={approval.read ? undefined : 'New'}
                 detail={rowSummary(approval)}

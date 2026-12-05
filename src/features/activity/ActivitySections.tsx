@@ -46,10 +46,10 @@ export function ActivitySections({ work, owners }: { work: AppActivity; owners?:
       {work.inProgress.map(entry => (
         <Row
           key={entry.uid}
-          leading={owners?.faceOf(entry.appUid)}
-          title={titled(entry.appUid, entry.summary || 'Working')}
+          leading={owners?.faceOf(entry.agentspecUid)}
+          title={titled(entry.agentspecUid, entry.summary || 'Working')}
           meta={`Since ${absoluteTime(entry.createdAt)} (${relativeTime(entry.createdAt)})`}
-          onPress={open(entry.appUid)}
+          onPress={open(entry.agentspecUid)}
         />
       ))}
       <SectionTitle>{ACTIVITY_WORDS.scheduled}</SectionTitle>
@@ -58,10 +58,10 @@ export function ActivitySections({ work, owners }: { work: AppActivity; owners?:
       {work.scheduled.map(run => (
         <Row
           key={`${run.deploymentUid}:${run.cron}:${run.nextAt}`}
-          leading={owners?.faceOf(run.appUid)}
-          title={titled(run.appUid, scheduledSays(run))}
+          leading={owners?.faceOf(run.agentspecUid)}
+          title={titled(run.agentspecUid, scheduledSays(run))}
           meta={run.nextAt ? `Next ${absoluteTime(run.nextAt)} (${relativeTime(run.nextAt)})` : undefined}
-          onPress={open(run.appUid)}
+          onPress={open(run.agentspecUid)}
         />
       ))}
       <SectionTitle>{ACTIVITY_WORDS.completed}</SectionTitle>
@@ -70,12 +70,12 @@ export function ActivitySections({ work, owners }: { work: AppActivity; owners?:
       {work.completed.map(session => (
         <Row
           key={session.uid}
-          leading={owners?.faceOf(session.appUid)}
-          title={titled(session.appUid, session.title || UNTITLED_SESSION)}
+          leading={owners?.faceOf(session.agentspecUid)}
+          title={titled(session.agentspecUid, session.title || UNTITLED_SESSION)}
           detail={sessionDetail(session) || undefined}
           badge={sessionStateSaid(session)}
           meta={session.startedAt ? `${absoluteTime(session.startedAt)} (${relativeTime(session.startedAt)})` : undefined}
-          onPress={open(session.appUid)}
+          onPress={open(session.agentspecUid)}
         />
       ))}
     </>

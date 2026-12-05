@@ -4,9 +4,9 @@
  */
 
 /**
- * A person's conversations: their threads from ai-agents'
- * record (`/apps/conversations/mine/threads`), read as the web's
- * *Your conversations* reads them, and where each one can be reached now.
+ * A person's conversations: their open and paused sessions, as ai-agents
+ * lists them from the Operator (`/agents/sessions`), and where each one can
+ * be reached now (`/agents/conversations/mine/…/reach`).
  *
  * A thread names its deployment, never a runtime: where it is continued is
  * asked of ai-agents each time it is opened (`locateThread`) —
@@ -16,49 +16,56 @@
  * deployment (`locateNew`), the person's own or one shared with them.
  */
 
-import { agentRuntimesUrlOf, askedOf, type AgentRuntime } from '@datalayer/agent-runtimes/lib/portable';
+import { agentRuntimesUrlOf, type AgentRuntime } from '@datalayer/agent-runtimes/lib/portable';
 import type { Client } from './client';
 import type { SessionAddress } from './deployments';
-import { count, type Raw, record, records, segment, text } from './fields';
+import { count, isoOf, type Raw, record, records, segment, text } from './fields';
 
-/** One of the person's conversations with an application. */
+/** One of the person's open or paused conversations with an agent. */
 export type ConversationThread = {
+  /** The session's ULID. */
   sessionUid: string;
+  /** `<AGENT_ULID>:<SESSION_ULID>`. */
+  address: string;
   appUid: string;
   deploymentUid: string;
-  startedAt: string;
-  /** What the person, or the application, called it. */
+  state: 'open' | 'paused';
+  lastActivityAt: string;
+  /** What the person, or the agent, called it. */
   title: string;
-  /** Its first question, without the runtime-only `<asked-for>` preamble. */
-  firstAsked: string;
   turns: number;
-  tags: string[];
 };
 
 export function threadOf(raw: Raw): ConversationThread {
   return {
-    sessionUid: text(raw.session_uid),
-    appUid: text(raw.app_uid),
+    sessionUid: text(raw.uid),
+    address: text(raw.address),
+    appUid: text(raw.agentspec_uid),
     deploymentUid: text(raw.deployment_uid),
-    startedAt: text(raw.started_at),
+    state: raw.state === 'paused' ? 'paused' : 'open',
+    lastActivityAt: isoOf(raw.last_activity_at),
     title: text(raw.title),
-    firstAsked: askedOf(text(raw.first_asked)),
-    turns: Math.max(0, Math.trunc(count(raw.turns))),
-    tags: Array.isArray(raw.tags) ? raw.tags.filter((tag): tag is string => typeof tag === 'string') : []
+    turns: Math.max(0, Math.trunc(count(raw.turns)))
   };
 }
 
-/** A thread under its title, else its first question (as the web lists it). */
-export const threadTitle = (thread: ConversationThread): string =>
-  thread.title || thread.firstAsked || 'A conversation with no words yet';
+/** A thread under its title (as the web lists it). */
+export const threadTitle = (thread: ConversationThread): string => thread.title || 'A conversation with no words yet';
 
-const THREADS = '/api/ai-agents/v1/apps/conversations/mine/threads';
-const NEW = '/api/ai-agents/v1/apps/conversations/mine/deployments';
+const SESSIONS = '/api/ai-agents/v1/agents/sessions';
+const THREADS = '/api/ai-agents/v1/agents/conversations/mine/threads';
+const NEW = '/api/ai-agents/v1/agents/conversations/mine/deployments';
 
-/** The person's threads, newest first: with one application, or with every one, whoever's. */
+/**
+ * The person's open and paused sessions, most recently active first: with one
+ * agent, or with every one, whoever's (ai-agents lists the caller's own when
+ * neither `opened_by` nor `agentspec_uid` is named; one agent's are kept here).
+ */
 export async function listThreads(client: Client, appUid = ''): Promise<ConversationThread[]> {
-  const body = await client(`${THREADS}?${appUid ? `app_uid=${segment(appUid)}&` : ''}limit=50`);
-  return records(body.threads).map(threadOf).filter(thread => thread.sessionUid);
+  const body = await client(`${SESSIONS}?limit=50`);
+  return records(body.sessions)
+    .map(threadOf)
+    .filter(thread => thread.sessionUid && (!appUid || thread.appUid === appUid));
 }
 
 /** What the thread's deployment is, as ai-agents names it with where it is continued. */
@@ -97,8 +104,8 @@ const reachable = (url: unknown, agent: unknown): SessionAddress | null => {
 /** ai-agents' answer, strictly: an unknown kind or an address that is not HTTPS is closed. */
 export function threadReachOf(raw: Raw): ThreadReach {
   const place: ThreadPlace = {
-    appUid: text(raw.app_uid),
-    appName: text(raw.app_name),
+    appUid: text(raw.agentspec_uid),
+    appName: text(raw.agentspec_name),
     deploymentUid: text(raw.deployment_uid),
     version: Math.max(1, Math.trunc(count(raw.version))),
     owner: raw.owner === true
@@ -176,4 +183,29 @@ export async function runtimeAgents(
     throw new Error(`${runtime.runtimeName} has no agent to talk to over AG-UI.`);
   }
   return { baseUrl, agents };
+}
+
+/**
+ * The ULID of the agent a session is had with on a runtime, under which its
+ * sessions are addressed: its entry in the runtime's own list
+ * (`GET {agent-runtimes}/api/v1/runtime-agents`) whose `id` is the agent
+ * ai-agents named. Refused, in a sentence, when the runtime names none.
+ */
+export async function runtimeAgentUid(
+  address: SessionAddress,
+  token: string | undefined,
+  fetcher: typeof fetch
+): Promise<string> {
+  const response = await fetcher(`${address.baseUrl}/api/v1/runtime-agents`, {
+    headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+  });
+  if (!response.ok) {
+    throw new Error(`The runtime did not list its agents (${response.status}).`);
+  }
+  const body = (await response.json()) as { agents?: unknown };
+  const found = records(body.agents).find(agent => text(agent.id) === address.agent && text(agent.agent_uid));
+  if (!found) {
+    throw new Error(`The runtime does not run ${address.agent} now: open the conversation again.`);
+  }
+  return text(found.agent_uid);
 }

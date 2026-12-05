@@ -90,7 +90,7 @@ export default function Agents() {
                 key={thread.sessionUid}
                 leading={<AppFace face={faces.byUid.get(thread.appUid)} />}
                 title={threadTitle(thread)}
-                meta={`${relativeTime(thread.startedAt)} · ${thread.turns} ${thread.turns === 1 ? 'turn' : 'turns'}`}
+                meta={`${relativeTime(thread.lastActivityAt)} · ${thread.turns} ${thread.turns === 1 ? 'turn' : 'turns'}`}
                 onPress={() =>
                   router.push({
                     pathname: '/apps/[appUid]/sessions/[sessionUid]',

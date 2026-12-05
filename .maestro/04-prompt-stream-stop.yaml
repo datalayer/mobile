@@ -46,14 +46,14 @@ name: Prompt, stream and stop
     timeout: 150000
 - tapOn:
     id: "conversation-message"
-- inputText: "Call runtime_echo exactly once with a text argument made of 12000 lowercase x characters. Do not answer or summarize before the tool completes."
+- inputText: "Write the numbers from one to three thousand in words, one per line, with nothing before or after. Do not use any tool."
 - tapOn:
     id: "conversation-send"
     # A streaming view never becomes still. Continue immediately so the next
     # command can press Stop while the real server turn is still in flight.
     waitToSettleTimeoutMs: 0
 # `tapOn` waits for the control and acts as soon as React exposes it. Do not
-# poll first: the plain E2E agent may otherwise finish between the poll and tap.
+# poll first: the agent may otherwise finish its long answer between the poll and tap.
 - tapOn:
     id: "conversation-stop"
 - extendedWaitUntil:
