@@ -129,7 +129,7 @@ export function deploymentOf(raw: Raw): Deployment {
   const version = count(raw.version);
   return {
     uid: text(raw.uid),
-    appUid: text(raw.agentspec_uid),
+    appUid: text(raw.agent_uid),
     appName: text(raw.agentspec_name),
     version: version > 0 ? Math.trunc(version) : 1,
     target: raw.target === 'embedded' || raw.target === 'preview' ? raw.target : 'hosted',
@@ -202,7 +202,7 @@ export async function listDeployments(client: Client): Promise<Deployment[]> {
  * by the server (`identity=true`): Application → Protocols.
  */
 export async function listCheckedDeployments(client: Client, appUid: string): Promise<Deployment[]> {
-  const body = await client(`${BASE}?agentspec_uid=${segment(appUid)}&identity=true`);
+  const body = await client(`${BASE}?agent_uid=${segment(appUid)}&identity=true`);
   return records(body.deployments).map(deploymentOf);
 }
 
@@ -266,7 +266,7 @@ const sharedOf = (raw: Raw, gone: boolean): SharedDeployment | null => {
   const state = gone ? 'gone' : raw.state === 'live' ? 'live' : 'paused';
   return {
     uid,
-    appUid: text(raw.agentspec_uid),
+    appUid: text(raw.agent_uid),
     appName: text(raw.agentspec_name),
     state,
     // A state the phone cannot read is not live: nothing is offered for it.

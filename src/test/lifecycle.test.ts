@@ -16,7 +16,7 @@ import {
 describe('owner deployment lifecycle', () => {
   it('pauses the exact version and says everything that did and did not stop', async () => {
     const fetcher = jest.fn(async () => new Response(JSON.stringify({
-      deployment: { uid: 'd1', agentspec_uid: 'a1', version: 4, state: 'paused', target: 'hosted' },
+      deployment: { uid: 'd1', agent_uid: 'a1', version: 4, state: 'paused', target: 'hosted' },
       work: {
         stopped: [{ what: 'Conversation one', runtime: 'r1' }],
         not_stopped: [{ what: 'Conversation two', runtime: 'r2', why: 'The runtime was unreachable.' }]

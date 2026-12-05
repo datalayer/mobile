@@ -21,7 +21,7 @@ import { blocksOf, linkAllowed, spansOf } from '../features/conversations/markdo
 import { conversationFor, forgetConversations, HELD_LIMIT, heldCount, holdAs } from '../features/conversations/registry';
 
 const ALWAYS_ON = {
-  uid: 'd1', agentspec_uid: 'a1', agentspec_name: 'Desk', version: 3, target: 'hosted', state: 'live', always_on: true,
+  uid: 'd1', agent_uid: 'a1', agentspec_name: 'Desk', version: 3, target: 'hosted', state: 'live', always_on: true,
   always_on_record: { state: 'running', url: 'https://run1.datalayer.run/agent-runtimes/rt-9/', agent_id: 'desk-agent' }
 };
 
@@ -451,12 +451,12 @@ describe('applications shared with you, from the server (decided 15 October 2026
       asked.push(path);
       return {
         shared: [
-          { uid: 'd1', agentspec_uid: 'a1', agentspec_name: 'Desk', state: 'live', says: '', owner: { uid: 'u1', name: 'Ada', handle: 'ada' } },
-          { uid: 'd2', agentspec_uid: 'a2', agentspec_name: 'Shop', state: 'paused', says: 'Paused by its owner: nothing is sent to it now.', owner: { uid: 'u2', handle: 'bo' } },
-          { uid: 'd3', agentspec_uid: 'a3', agentspec_name: 'Odd', state: 'weird', owner: {} },
-          { agentspec_uid: 'a4' }
+          { uid: 'd1', agent_uid: 'a1', agentspec_name: 'Desk', state: 'live', says: '', owner: { uid: 'u1', name: 'Ada', handle: 'ada' } },
+          { uid: 'd2', agent_uid: 'a2', agentspec_name: 'Shop', state: 'paused', says: 'Paused by its owner: nothing is sent to it now.', owner: { uid: 'u2', handle: 'bo' } },
+          { uid: 'd3', agent_uid: 'a3', agentspec_name: 'Odd', state: 'weird', owner: {} },
+          { agent_uid: 'a4' }
         ],
-        gone: [{ uid: 'd5', agentspec_uid: 'a5', state: 'gone', says: 'No longer deployed.' }]
+        gone: [{ uid: 'd5', agent_uid: 'a5', state: 'gone', says: 'No longer deployed.' }]
       };
     }) as never;
     const listed = await listShared(client);
