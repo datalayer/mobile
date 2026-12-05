@@ -69,6 +69,17 @@ export const FILE_ON_THE_WEB =
 
 const isAbort = (error: unknown): boolean => error instanceof Error && error.name === 'AbortError';
 
+/** The agent's sessions for a turn: none asked of once the turn was let go or stopped while its ULID was read. */
+async function sessionsFor(target: AppTarget, signal: AbortSignal): Promise<AgentSessionsClient> {
+  const sessions = await target.sessions();
+  if (signal.aborted) {
+    const stopped = new Error('The turn was stopped before it was sent.');
+    stopped.name = 'AbortError';
+    throw stopped;
+  }
+  return sessions;
+}
+
 export class ConversationController {
   private view: ConversationView;
   private readonly listeners = new Set<() => void>();
@@ -202,20 +213,18 @@ export class ConversationController {
       await this.stream(signal => runs.run(thread, this.newId(), turns, { onEvent: this.apply, signal }));
       return true;
     }
-    const { deploymentUid, agentspecUid, version } = this.target;
-    const sessions = await this.sessionsOrSaid();
-    if (!sessions) {
-      return false;
-    }
+    const target = this.target;
+    const { deploymentUid, agentspecUid, version } = target;
     const uid = this.view.uid;
+    // The turn runs from now (one at a time), the agent's ULID read first when it is not yet.
     if (!uid) {
       // The runtime mints the session's uid (a ULID): its `agent.session`
       // event, the stream's first, names it to `apply`.
-      await this.stream(signal =>
-        sessions.start({ deploymentUid, agentspecUid, version, opener: said }, { onEvent: this.apply, signal })
+      await this.stream(async signal =>
+        (await sessionsFor(target, signal)).start({ deploymentUid, agentspecUid, version, opener: said }, { onEvent: this.apply, signal })
       );
     } else {
-      await this.stream(signal => sessions.message(uid, said, { onEvent: this.apply, signal }));
+      await this.stream(async signal => (await sessionsFor(target, signal)).message(uid, said, { onEvent: this.apply, signal }));
     }
     return true;
   }
@@ -226,11 +235,8 @@ export class ConversationController {
     if (this.target.kind !== 'app' || !uid || this.view.conversation.asking?.kind !== 'form' || this.running) {
       return false;
     }
-    const sessions = await this.sessionsOrSaid();
-    if (!sessions) {
-      return false;
-    }
-    await this.stream(signal => sessions.changeSettings(uid, values, { onEvent: this.apply, signal }));
+    const target = this.target;
+    await this.stream(async signal => (await sessionsFor(target, signal)).changeSettings(uid, values, { onEvent: this.apply, signal }));
     return true;
   }
 
@@ -300,19 +306,6 @@ export class ConversationController {
     for (const lingering of this.told) lingering.abort();
     this.told.clear();
     this.listeners.clear();
-  }
-
-  /** The agent's sessions, or `null` with the reason said in the conversation. */
-  private async sessionsOrSaid(): Promise<AgentSessionsClient | null> {
-    if (this.target.kind !== 'app') {
-      return null;
-    }
-    try {
-      return await this.target.sessions();
-    } catch (error) {
-      this.set({ conversation: withError(this.view.conversation, error instanceof Error ? error.message : String(error)) });
-      return null;
-    }
   }
 
   private async stream(run: (signal: AbortSignal) => Promise<void>): Promise<void> {

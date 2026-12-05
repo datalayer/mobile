@@ -27,7 +27,9 @@ describe('a standalone agent stays narrower than an application', () => {
       state: 'running',
       startedAt: '',
       expiredAt: '',
-      ingress: ''
+      ingress: '',
+      deploymentUid: '',
+      alwaysOn: false
     });
   });
 });

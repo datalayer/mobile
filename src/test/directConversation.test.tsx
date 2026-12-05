@@ -43,7 +43,7 @@ describe('a Direct Conversation on the phone', () => {
     const direct = new DirectController(client, 'app-1');
     await direct.read(); // nothing to read before the first words
     direct.open('shop.example', 'conv_1');
-    expect(direct.getView().open?.target).toEqual({ appUid: 'app-1', company: 'shop.example', conversationId: 'conv_1' });
+    expect(direct.getView().open?.target).toEqual({ agentspecUid: 'app-1', company: 'shop.example', conversationId: 'conv_1' });
     expect(await direct.send('Where is my parcel?')).toBe(true);
     expect(direct.getView().open?.lines.map(line => `${directAuthor(line)}: ${line.text}`)).toEqual([
       'You: Where is my parcel?', 'One of its people: Sam here.'

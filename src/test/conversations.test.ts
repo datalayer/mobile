@@ -221,6 +221,8 @@ function fakeSessions(plays: Played[], described: Record<string, unknown> | 'gon
 
 let ids = 0;
 const newId = () => `id-${(ids += 1)}`;
+/** Once what is already queued has run: a turn reads its agent's ULID before it is sent. */
+const settled = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 const appTarget = (sessions: AgentSessionsClient) => ({ kind: 'app' as const, sessions: async () => sessions, deploymentUid: 'd1', agentspecUid: 'a1', version: 3 });
 const texts = (controller: ConversationController) =>
   controller.getView().conversation.items.map(item => ('text' in item ? `${item.kind}:${item.text}` : item.kind === 'end' ? `end:${item.end}` : item.kind));
@@ -253,6 +255,7 @@ describe('prompt, stream, stop and resume', () => {
     expect(controller.running).toBe(true);
     expect(await controller.send('Two')).toBe(false);
     expect(texts(controller)).toContain(`error:${ONE_TURN_AT_A_TIME}`);
+    await settled();
     release();
     await first;
     expect(calls.filter(call => call[0] === 'message')).toEqual([['message', 's1', 'One']]);
@@ -270,7 +273,7 @@ describe('prompt, stream, stop and resume', () => {
     ]);
     const controller = new ConversationController(appTarget(sessions), 's1', newId, { turn: m => measured.push(m), recovered: () => undefined });
     void controller.send('Hi');
-    await Promise.resolve();
+    await settled();
     expect(controller.running).toBe(false);
     expect(measured).toHaveLength(1);
     expect(lingering?.aborted).toBe(false);
@@ -297,6 +300,7 @@ describe('prompt, stream, stop and resume', () => {
     ]);
     const controller = new ConversationController(appTarget(sessions), 's1', newId);
     const sending = controller.send('Long job');
+    await settled();
     await controller.stop();
     await sending;
     expect(aborted).toBe(true);
@@ -481,6 +485,7 @@ describe('conversation health, measured without words', () => {
     expect(told[0]).toMatchObject({ surface: 'application', failure: null, stopLatencyMs: null });
     expect((told[0] as { firstTokenMs: number }).firstTokenMs).toBeGreaterThanOrEqual(0);
     const second = controller.send('Next');
+    await settled();
     await controller.stop();
     release();
     await second;
