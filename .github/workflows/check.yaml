@@ -208,6 +208,16 @@ jobs:
           E2E_RUNTIMES_URL: https://run1.datalayer.run
           E2E_RUN_URL: https://core1.datalayer.run
         run: node scripts/e2e-chat-reach.mjs
+      # The pause flow's agent and how a second account is answered: a warning here is why that flow fails.
+      - name: The pause flow's agent
+        if: steps.account.outputs.ready == 'true'
+        continue-on-error: true
+        env:
+          E2E_TOKEN: ${{ secrets.DATALAYER_MOBILE_E2E_TOKEN }}
+          E2E_SECOND_TOKEN: ${{ secrets.DATALAYER_MOBILE_E2E_SECOND_TOKEN }}
+          E2E_LIFECYCLE_APP: ${{ secrets.DATALAYER_MOBILE_E2E_LIFECYCLE_APP }}
+          E2E_RUNTIMES_URL: https://run1.datalayer.run
+        run: node scripts/e2e-lifecycle-check.mjs
 
   # The Maestro smoke flows on Android: an e2e build (APP_VARIANT=preview,
   # EXPO_PUBLIC_BUILD_PROFILE=e2e: the token sign-in is offered) made here — prebuild,
