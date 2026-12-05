@@ -1,4 +1,4 @@
-# Pause, reset and authorization: the owner pauses E2E_LIFECYCLE_APP's hosted deployment, is
+# Pause, reset and authorization: the owner pauses E2E_LIFECYCLE_AGENT_NAME's hosted deployment, is
 # offered Reset only while it is paused (and cancels it), resumes it; a second account calling the same
 # controls is refused.
 appId: ai.datalayer.mobile.preview
@@ -10,10 +10,10 @@ name: Pause, reset and authorization
     id: "tab-agents"
 # The list puts recently started applications first: scroll to this one.
 - scrollUntilVisible:
-    element: ".*${E2E_LIFECYCLE_APP}.*"
+    element: ".*${E2E_LIFECYCLE_AGENT_NAME}.*"
     timeout: 30000
     centerElement: true
-- tapOn: ".*${E2E_LIFECYCLE_APP}.*"
+- tapOn: ".*${E2E_LIFECYCLE_AGENT_NAME}.*"
 - scrollUntilVisible:
     element: "Pause hosted"
 - assertNotVisible: "Reset hosted…"

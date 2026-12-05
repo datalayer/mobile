@@ -5,13 +5,13 @@
  */
 
 // Before the Maestro flows: say, in the run's annotations, whether the pause/reset flow's agent
-// (E2E_LIFECYCLE_APP, its name or slug) is among the test account's deployments, and how a second
+// (E2E_LIFECYCLE_AGENT, its slug) is among the test account's deployments, and how a second
 // account's pause and reset of it are answered, as .maestro/scripts/second-account-refused.js asks
 // them. Maestro reports a failed script as "Unknown error", so this is where the reason is read.
-// Never prints a token, nor the agent's name.
-const { E2E_TOKEN, E2E_SECOND_TOKEN, E2E_LIFECYCLE_APP, E2E_RUNTIMES_URL } = process.env;
-if (!E2E_TOKEN || !E2E_SECOND_TOKEN || !E2E_LIFECYCLE_APP || !E2E_RUNTIMES_URL) {
-  console.error('E2E_TOKEN, E2E_SECOND_TOKEN, E2E_LIFECYCLE_APP and E2E_RUNTIMES_URL are needed.');
+// Never prints a token.
+const { E2E_TOKEN, E2E_SECOND_TOKEN, E2E_LIFECYCLE_AGENT, E2E_RUNTIMES_URL } = process.env;
+if (!E2E_TOKEN || !E2E_SECOND_TOKEN || !E2E_LIFECYCLE_AGENT || !E2E_RUNTIMES_URL) {
+  console.error('E2E_TOKEN, E2E_SECOND_TOKEN, E2E_LIFECYCLE_AGENT and E2E_RUNTIMES_URL are needed.');
   process.exit(1);
 }
 const BASE = `${E2E_RUNTIMES_URL}/api/ai-agents/v1/agents/deployments`;
@@ -21,9 +21,9 @@ if (!listed.ok) {
   process.exit(0);
 }
 const { deployments = [] } = await listed.json();
-const found = deployments.find(d => d.agentspec_name === E2E_LIFECYCLE_APP || d.slug === E2E_LIFECYCLE_APP);
+const found = deployments.find(d => d.slug === E2E_LIFECYCLE_AGENT && d.target === 'hosted');
 if (!found) {
-  console.log(`::warning title=Pause flow::The agent DATALAYER_MOBILE_E2E_LIFECYCLE_APP names is not among the test account's ${deployments.length} deployments (by name or slug).`);
+  console.log(`::warning title=Pause flow::The agent ${E2E_LIFECYCLE_AGENT} is not among the test account's ${deployments.length} deployments.`);
   process.exit(0);
 }
 const second = { Authorization: `Bearer ${E2E_SECOND_TOKEN}`, 'Content-Type': 'application/json' };
