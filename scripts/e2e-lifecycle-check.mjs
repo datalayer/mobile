@@ -9,7 +9,10 @@
 // account's pause and reset of it are answered, as .maestro/scripts/second-account-refused.js asks
 // them. Maestro reports a failed script as "Unknown error", so this is where the reason is read.
 // Never prints a token.
-const { E2E_TOKEN, E2E_SECOND_TOKEN, E2E_LIFECYCLE_AGENT, E2E_RUNTIMES_URL } = process.env;
+const E2E_TOKEN = process.env.E2E_TOKEN;
+const E2E_SECOND_TOKEN = process.env.E2E_SECOND_TOKEN;
+const E2E_LIFECYCLE_AGENT = process.env.E2E_LIFECYCLE_AGENT;
+const E2E_RUNTIMES_URL = process.env.E2E_RUNTIMES_URL;
 if (!E2E_TOKEN || !E2E_SECOND_TOKEN || !E2E_LIFECYCLE_AGENT || !E2E_RUNTIMES_URL) {
   console.error('E2E_TOKEN, E2E_SECOND_TOKEN, E2E_LIFECYCLE_AGENT and E2E_RUNTIMES_URL are needed.');
   process.exit(1);
