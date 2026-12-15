@@ -115,10 +115,10 @@ describe('protocol Activity', () => {
     expect(rows).toHaveLength(1);
     expect(fetcher).toHaveBeenCalledTimes(4);
     expect(fetcher.mock.calls.map(([url]) => String(url))).toEqual(expect.arrayContaining([
-      'https://run.test/api/mcp/v1/audit?method=pap.*&limit=50',
-      'https://run.test/api/mcp/v1/audit?method=pact.*&limit=50',
-      'https://run.test/api/mcp/v1/audit?method=ucp.*&limit=50',
-      'https://run.test/api/mcp/v1/audit?method=acp.*&limit=50'
+      'https://run.test/api/ai-agents/v1/server/audit?method=pap.*&limit=50',
+      'https://run.test/api/ai-agents/v1/server/audit?method=pact.*&limit=50',
+      'https://run.test/api/ai-agents/v1/server/audit?method=ucp.*&limit=50',
+      'https://run.test/api/ai-agents/v1/server/audit?method=acp.*&limit=50'
     ]));
   });
 

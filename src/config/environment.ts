@@ -30,7 +30,7 @@ export type Environment = {
   runtimesUrl: string;
   /**
    * The MCP gateway's origin (`/api/mcp/v1/…`: a sign-in under way, a
-   * Direct Conversation, the audit), as the web's `mcpServerUrl` without `/mcp`.
+   * Direct Conversation), as the web's `mcpServerUrl` without `/mcp`.
    */
   gatewayUrl: string;
   profile: BuildProfile;

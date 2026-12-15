@@ -133,10 +133,10 @@ export function protocolActivityRowOf(raw: Raw): ProtocolActivityRow | null {
 
 type AuditPage = { items?: unknown };
 
-/** The signed-in person's protocol rows, newest first, without raw audit payloads leaving this module. */
+/** The signed-in person's protocol rows, newest first, read from Agent Server's audit on ai-agents, without raw audit payloads leaving this module. */
 export async function readProtocolActivity(client: Client, limit = 50): Promise<ProtocolActivityRow[]> {
   const pages = await Promise.all(
-    PROTOCOLS.map(protocol => client<AuditPage>(`/api/mcp/v1/audit?method=${protocol}.*&limit=${segment(String(limit))}`))
+    PROTOCOLS.map(protocol => client<AuditPage>(`/api/ai-agents/v1/server/audit?method=${protocol}.*&limit=${segment(String(limit))}`))
   );
   return pages
     .flatMap(page => records(page.items).map(protocolActivityRowOf))

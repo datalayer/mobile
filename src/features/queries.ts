@@ -146,9 +146,9 @@ export function useProtocolConnections() {
 }
 
 export function useProtocolActivity() {
-  // The audit is the MCP gateway's, at its own host: under the run address it is not found.
-  const { gatewayClient } = useSession();
-  return useQuery({ queryKey: KEYS.protocolActivity, queryFn: () => readProtocolActivity(gatewayClient), staleTime: 30_000 });
+  // The gateway writes the audit; Agent Server on ai-agents (the run address) reads it.
+  const { client } = useSession();
+  return useQuery({ queryKey: KEYS.protocolActivity, queryFn: () => readProtocolActivity(client), staleTime: 30_000 });
 }
 
 export function useRunningPermissions(appUid: string, version: number) {
