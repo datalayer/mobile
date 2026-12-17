@@ -3,9 +3,10 @@
  * Distributed under the terms of the Modified BSD License.
  */
 
-/** Tool approvals, from `/api/ai-agents/v1/tool-approvals`. Read-only in Phase 1 except mark-read. */
+/** Tool approvals, from `/api/ai-agents/v1/tool-approvals`. Marked read over the websocket. */
 
 import type { Client } from './client';
+import { request } from '../realtime/channel';
 import { count, type Raw, record, records, segment, text } from './fields';
 
 export type Approval = {
@@ -57,9 +58,13 @@ export async function getApproval(client: Client, id: string): Promise<Approval>
   return approvalOf(await client(`${BASE}/${segment(id)}`));
 }
 
-export async function markRead(client: Client, id: string): Promise<Approval> {
-  const body = await client(`${BASE}/${segment(id)}/mark-read`, { method: 'POST' });
-  return approvalOf(record(body.approval));
+/** Over the websocket, as every surface marks one: the others are told it was read. */
+export async function markRead(id: string): Promise<Approval> {
+  const answer = await request('tool_approval_read', { approvalId: id, read: true });
+  if (answer.error) {
+    throw new Error(answer.error);
+  }
+  return approvalOf(record(answer.data?.approval));
 }
 
 export type Decision = 'approve' | 'reject';

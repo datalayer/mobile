@@ -4,22 +4,26 @@
  */
 
 import { approvalOf, listPending, markRead } from '../api/approvals';
+import { attachSocket, settleAnswer } from '../realtime/channel';
 
 describe('the server-owned approval read state', () => {
-  it('marks the exact encoded approval through the persistent server route', async () => {
-    const calls: { path: string; options: unknown }[] = [];
-    const client = (async (path: string, options?: unknown) => {
-      calls.push({ path, options });
-      return { approval: { id: 'approval / 1', status: 'pending', read: true } };
-    }) as unknown as Parameters<typeof markRead>[0];
+  it('marks the exact approval over the websocket', async () => {
+    const sent: Record<string, unknown>[] = [];
+    attachSocket({ send: text => sent.push(JSON.parse(text)) });
+    const marked = markRead('approval / 1');
+    expect(sent).toEqual([{ type: 'tool_approval_read', approvalId: 'approval / 1', read: true }]);
+    settleAnswer({ type: 'tool_approval_read', data: { approval: { id: 'approval / 1', status: 'pending', read: true } } });
+    await expect(marked).resolves.toMatchObject({ id: 'approval / 1', read: true });
+    attachSocket(null);
+  });
 
-    await expect(markRead(client, 'approval / 1')).resolves.toMatchObject({ id: 'approval / 1', read: true });
-    expect(calls).toEqual([
-      {
-        path: '/api/ai-agents/v1/tool-approvals/approval%20%2F%201/mark-read',
-        options: { method: 'POST' }
-      }
-    ]);
+  it('says why one could not be marked', async () => {
+    attachSocket({ send: () => undefined });
+    const marked = markRead('a-1');
+    settleAnswer({ type: 'tool_approval_read', error: 'This approval is not yours.', status: 403 });
+    await expect(marked).rejects.toThrow('This approval is not yours.');
+    attachSocket(null);
+    await expect(markRead('a-1')).rejects.toThrow('Not connected.');
   });
 
   it('reads persisted read state while keeping pending approvals oldest first', async () => {

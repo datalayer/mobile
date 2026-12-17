@@ -104,10 +104,9 @@ export function useApproval(id: string) {
 }
 
 export function useMarkRead() {
-  const { client } = useSession();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => markRead(client, id),
+    mutationFn: (id: string) => markRead(id),
     onSuccess: (approval: Approval) => {
       queryClient.setQueryData<Approval[]>(KEYS.approvals, list =>
         list?.map(item => (item.id === approval.id ? { ...item, read: true } : item))
