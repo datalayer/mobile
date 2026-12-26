@@ -69,7 +69,7 @@ Datalayer works with a Datalayer account: sign in with your handle or email and 
 
 Building applications stays on the web, at datalayer.ai: compose agents with tools, data and rules in the Studio, ship them, and follow them from this app.
 
-Datalayer is free to download and contains no ads and no in-app purchases. Learn more at https://datalayer.ai/docs/mobile-app and reach us at support@datalayer.ai.
+Datalayer is free to download and contains no ads and no in-app purchases. Learn more at https://datalayer.ai/docs/agents/channels#mobile-app and reach us at support@datalayer.ai.
 ```
 
 ### Grow users → Store presence → Store settings
